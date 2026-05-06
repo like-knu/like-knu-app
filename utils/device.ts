@@ -1,4 +1,5 @@
 import { useCampus } from '@/common/contexts/CampusContext';
+import { useDeviceIdContext } from '@/common/contexts/DeviceIdContext';
 import { useFavoriteCafeteria } from '@/common/contexts/FavoriteContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import { campusName } from '@/constants/campus';
@@ -86,21 +87,5 @@ const useInitializeDevice = () => {
 export default useInitializeDevice;
 
 export const useDeviceId = () => {
-  const [deviceId, setDeviceId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchDeviceId = async () => {
-      if (Platform.OS === 'ios') {
-        const iosId = await Application.getIosIdForVendorAsync();
-        setDeviceId(iosId);
-      } else if (Platform.OS === 'android') {
-        const androidId = Application.getAndroidId();
-        setDeviceId(androidId);
-      }
-    };
-
-    fetchDeviceId();
-  }, []);
-
-  return { deviceId };
+  return useDeviceIdContext();
 };

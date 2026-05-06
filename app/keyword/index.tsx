@@ -15,6 +15,7 @@ import { getData, storeData } from '@/utils/storage';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   AppState,
   Keyboard,
@@ -36,12 +37,52 @@ const KeywordPage = () => {
   const { theme } = useTheme();
   const { deviceId } = useDeviceId();
   const { data: statusData, mutate: mutateStatus } = useNotificationStatus();
-  const turnOn = statusData?.turnOn ?? false;
-  const { data: keywords = [], mutate: mutateKeywords, isLoading } = useKeywords();
+  const { data: keywordsData, mutate: mutateKeywords } = useKeywords();
   const [input, setInput] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [permissionGranted, setPermissionGranted] = useState(true);
+  const [seededTurnOn, setSeededTurnOn] = useState<boolean | null>(null);
+  const [seededKeywords, setSeededKeywords] = useState<KeywordResponse[] | null>(null);
+
+  const resolvedTurnOn =
+    statusData?.turnOn !== undefined ? statusData.turnOn : seededTurnOn;
+  const turnOn = resolvedTurnOn ?? false;
+  const isStatusReady = resolvedTurnOn !== null;
+
+  const resolvedKeywords = keywordsData ?? seededKeywords;
+  const keywords = resolvedKeywords ?? [];
+  const isKeywordsReady = resolvedKeywords !== null && resolvedKeywords !== undefined;
+
+  useEffect(() => {
+    getData('cachedTurnOn').then((v) => {
+      if (v === 'true') setSeededTurnOn(true);
+      else if (v === 'false') setSeededTurnOn(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (statusData?.turnOn !== undefined) {
+      storeData('cachedTurnOn', String(statusData.turnOn));
+    }
+  }, [statusData?.turnOn]);
+
+  useEffect(() => {
+    getData('cachedKeywords').then((v) => {
+      if (!v) return;
+      try {
+        const parsed = JSON.parse(v);
+        if (Array.isArray(parsed)) setSeededKeywords(parsed);
+      } catch {
+        // 무시 - 손상된 캐시
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (keywordsData !== undefined && keywordsData !== null) {
+      storeData('cachedKeywords', JSON.stringify(keywordsData));
+    }
+  }, [keywordsData]);
 
   const syncPushState = async () => {
     const { status } = await Notifications.getPermissionsAsync();
@@ -103,7 +144,7 @@ const KeywordPage = () => {
     }
   };
 
-  const handleAdd = async () => {
+  const handleAdd = () => {
     const normalized = input.trim().toLowerCase();
     if (!normalized) return;
     if (!deviceId) return;
@@ -120,29 +161,47 @@ const KeywordPage = () => {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      await addKeyword(deviceId, normalized);
-      setInput('');
-      Keyboard.dismiss();
-      await mutateKeywords();
-    } catch (e: any) {
+    const newKeyword: KeywordResponse = {
+      keyword: normalized,
+      createdAt: new Date().toISOString()
+    };
+
+    mutateKeywords(
+      (current) => {
+        if (current?.some((k) => k.keyword === normalized)) return current;
+        return [...(current ?? []), newKeyword];
+      },
+      { revalidate: false }
+    );
+    setInput('');
+    Keyboard.dismiss();
+
+    addKeyword(deviceId, normalized).catch((e: any) => {
+      mutateKeywords(
+        (current) => current?.filter((k) => k.keyword !== normalized),
+        { revalidate: false }
+      );
       const message = e?.response?.data?.message ?? '키워드 추가에 실패했어요.';
       Alert.alert('오류', message);
-    } finally {
-      setSubmitting(false);
-    }
+    });
   };
 
-  const handleRemove = async (keyword: KeywordResponse) => {
+  const handleRemove = (keyword: KeywordResponse) => {
     if (!deviceId) return;
-    try {
-      await removeKeyword(deviceId, keyword.keyword);
-      await mutateKeywords();
-    } catch (e: any) {
+
+    mutateKeywords(
+      (current) => current?.filter((k) => k.keyword !== keyword.keyword),
+      { revalidate: false }
+    );
+
+    removeKeyword(deviceId, keyword.keyword).catch((e: any) => {
+      mutateKeywords(
+        (current) => [...(current ?? []), keyword],
+        { revalidate: false }
+      );
       const message = e?.response?.data?.message ?? '키워드 삭제에 실패했어요.';
       Alert.alert('오류', message);
-    }
+    });
   };
 
   return (
@@ -159,12 +218,18 @@ const KeywordPage = () => {
                 새 공지 제목에 키워드가 포함되면 푸시로 알려드려요
               </FontText>
             </View>
-            <Switch
-              value={turnOn}
-              onValueChange={handleToggle}
-              disabled={toggling}
-              trackColor={{ true: colors[theme].blue, false: colors[theme].gray200 }}
-            />
+            {isStatusReady ? (
+              <Switch
+                value={turnOn}
+                onValueChange={handleToggle}
+                disabled={toggling}
+                trackColor={{ true: colors[theme].blue, false: colors[theme].gray200 }}
+              />
+            ) : (
+              <View style={styles.toggleSkeleton}>
+                <ActivityIndicator color={colors[theme].gray200} />
+              </View>
+            )}
           </View>
 
           {turnOn && !permissionGranted && (
@@ -211,16 +276,20 @@ const KeywordPage = () => {
               </View>
               <Pressable
                 style={[styles.addButton, {
-                  backgroundColor: input.trim() && !submitting ? colors[theme].blue : colors[theme].gray200
+                  backgroundColor: input.trim() ? colors[theme].blue : colors[theme].gray200
                 }]}
-                disabled={!input.trim() || submitting}
+                disabled={!input.trim()}
                 onPress={handleAdd}
               >
                 <FontText fontWeight="600" style={styles.addButtonText}>추가</FontText>
               </Pressable>
             </View>
 
-            {!isLoading && keywords.length === 0 ? (
+            {!isKeywordsReady ? (
+              <View style={styles.keywordsLoading}>
+                <ActivityIndicator color={colors[theme].gray200} />
+              </View>
+            ) : keywords.length === 0 ? (
               <FontText style={[styles.empty, { color: colors[theme].gray200 }]}>
                 아직 등록한 키워드가 없어요.
               </FontText>
@@ -270,6 +339,12 @@ const styles = StyleSheet.create({
   toggleHelper: {
     fontSize: 13,
     lineHeight: 18
+  },
+  toggleSkeleton: {
+    width: 51,
+    height: 31,
+    justifyContent: 'center',
+    alignItems: 'center'
   },
   permissionBanner: {
     marginTop: 12,
@@ -328,6 +403,10 @@ const styles = StyleSheet.create({
   empty: {
     fontSize: 14,
     marginTop: 8
+  },
+  keywordsLoading: {
+    paddingVertical: 24,
+    alignItems: 'center'
   },
   chipContainer: {
     flexDirection: 'row',

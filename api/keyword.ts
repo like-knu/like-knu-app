@@ -11,7 +11,7 @@ export const useKeywords = () => {
   const { deviceId } = useDeviceId();
 
   const fetcher = async (uri: string, deviceId: string | null) => {
-    if (!deviceId) return [];
+    if (!deviceId) return null;
     const response = await http.getWithParams<KeywordResponse[]>(uri, { deviceId });
     return extractBodyFromResponse<KeywordResponse[]>(response) ?? [];
   };

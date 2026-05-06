@@ -10,30 +10,34 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { useDeviceId } from '@/utils/device';
-import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 const NotificationPage = () => {
   const { theme } = useTheme();
   const router = useRouter();
-  const pathname = usePathname();
   const { deviceId } = useDeviceId();
-  const { data, isLoading, mutate } = useNotifications();
+  const { data, mutate } = useNotifications();
   const { autoOpenUrl, autoOpenNotificationId } = useLocalSearchParams<{
     autoOpenUrl?: string;
     autoOpenNotificationId?: string;
   }>();
   const handledAutoOpenRef = useRef(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const notifications = useMemo(() => data ?? [], [data]);
+  const isReady = data !== null && data !== undefined;
   const hasUnread = useMemo(() => notifications.some((n) => !n.read), [notifications]);
 
-  useEffect(() => {
-    if (pathname === '/notification') {
-      mutate();
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await mutate();
+    } finally {
+      setIsRefreshing(false);
     }
-  }, [pathname]);
+  }, [mutate]);
 
   useEffect(() => {
     if (handledAutoOpenRef.current) return;
@@ -58,15 +62,26 @@ const NotificationPage = () => {
     });
   }, [autoOpenUrl, autoOpenNotificationId, deviceId]);
 
-  const onPressItem = async (item: NotificationItem) => {
+  const isNavigatingRef = useRef(false);
+
+  const onPressItem = (item: NotificationItem) => {
+    if (isNavigatingRef.current) return;
+    isNavigatingRef.current = true;
+    setTimeout(() => {
+      isNavigatingRef.current = false;
+    }, 600);
+
     if (deviceId && !item.read) {
-      try {
-        await markNotificationAsRead(deviceId, item.notificationId);
-        await mutate();
-      } catch {
-        // 무시 - 라우팅은 진행
-      }
+      mutate(
+        (current) =>
+          current?.map((n) =>
+            n.notificationId === item.notificationId ? { ...n, read: true } : n
+          ),
+        { revalidate: false }
+      );
+      markNotificationAsRead(deviceId, item.notificationId).catch(() => {});
     }
+
     if (item.notificationUrl) {
       router.push({
         pathname: '/announcement/details',
@@ -89,13 +104,12 @@ const NotificationPage = () => {
         { text: '취소', style: 'cancel' },
         {
           text: '확인',
-          onPress: async () => {
-            try {
-              await markAllNotificationsAsRead(deviceId);
-              await mutate();
-            } catch {
-              // 무시
-            }
+          onPress: () => {
+            mutate(
+              (current) => current?.map((n) => (n.read ? n : { ...n, read: true })),
+              { revalidate: false }
+            );
+            markAllNotificationsAsRead(deviceId).catch(() => {});
           }
         }
       ]
@@ -155,17 +169,21 @@ const NotificationPage = () => {
           </Pressable>
         )}
         ListEmptyComponent={() => (
-          !isLoading ? (
+          !isReady ? (
+            <View style={styles.empty}>
+              <ActivityIndicator color={colors[theme].gray200} />
+            </View>
+          ) : (
             <View style={styles.empty}>
               <FontText style={{ color: colors[theme].gray200 }}>받은 알림이 없어요.</FontText>
             </View>
-          ) : null
+          )
         )}
         refreshControl={
           <RefreshControl
             tintColor={colors[theme].gray100}
-            refreshing={isLoading}
-            onRefresh={() => mutate()}
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
           />
         }
       />

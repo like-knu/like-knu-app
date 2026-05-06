@@ -44,7 +44,7 @@ export const useNotifications = () => {
   const { deviceId } = useDeviceId();
 
   const fetcher = async (uri: string, deviceId: string | null) => {
-    if (!deviceId) return [];
+    if (!deviceId) return null;
     const response = await http.get<NotificationItem[]>(`${uri}?deviceId=${deviceId}`);
     return extractBodyFromResponse<NotificationItem[]>(response) ?? [];
   };

@@ -1,4 +1,5 @@
 import CampusContextProvider from '@/common/contexts/CampusContext';
+import DeviceIdContextProvider from '@/common/contexts/DeviceIdContext';
 import FavoriteContextProvider from '@/common/contexts/FavoriteContext';
 import ThemeContextProvider, { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
@@ -66,13 +67,16 @@ const AppLayout = () => {
           <SWRConfig value={{
             provider: () => new Map(),
             isVisible: () => true,
-            initFocus: (callback) => handleInitFocus(callback)
+            initFocus: (callback) => handleInitFocus(callback),
+            keepPreviousData: true
           }}>
             <RootSiblingParent>
               <ThemeContextProvider>
                 <CampusContextProvider>
                   <FavoriteContextProvider>
-                    <Content />
+                    <DeviceIdContextProvider>
+                      <Content />
+                    </DeviceIdContextProvider>
                   </FavoriteContextProvider>
                 </CampusContextProvider>
               </ThemeContextProvider>
