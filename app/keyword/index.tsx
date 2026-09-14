@@ -13,7 +13,7 @@ import { useDeviceId } from '@/utils/device';
 import { registerForPushNotificationsAsync } from '@/utils/pushNotifications';
 import { getData, storeData } from '@/utils/storage';
 import * as Notifications from 'expo-notifications';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -43,6 +43,7 @@ const KeywordPage = () => {
   const [permissionGranted, setPermissionGranted] = useState(true);
   const [seededTurnOn, setSeededTurnOn] = useState<boolean | null>(null);
   const [seededKeywords, setSeededKeywords] = useState<KeywordResponse[] | null>(null);
+  const syncingPushRef = useRef(false);
 
   const resolvedTurnOn =
     statusData?.turnOn !== undefined ? statusData.turnOn : seededTurnOn;
@@ -85,22 +86,28 @@ const KeywordPage = () => {
   }, [keywordsData]);
 
   const syncPushState = async () => {
-    const { status } = await Notifications.getPermissionsAsync();
-    const granted = status === 'granted';
-    setPermissionGranted(granted);
-    if (!granted || !turnOn || !deviceId) return;
-
-    const existingToken = await getData('expoPushToken');
-    if (existingToken) return;
-
+    if (syncingPushRef.current) return;
+    syncingPushRef.current = true;
     try {
-      const token = await registerForPushNotificationsAsync();
-      if (token) {
-        await registerExpoPushToken(deviceId, token);
-        await storeData('expoPushToken', token);
+      const { status } = await Notifications.getPermissionsAsync();
+      const granted = status === 'granted';
+      setPermissionGranted(granted);
+      if (!granted || !turnOn || !deviceId) return;
+
+      const existingToken = await getData('expoPushToken');
+      if (existingToken) return;
+
+      try {
+        const token = await registerForPushNotificationsAsync();
+        if (token) {
+          await registerExpoPushToken(deviceId, token);
+          await storeData('expoPushToken', token);
+        }
+      } catch {
+        // 무시 - 다음 활성화 때 재시도
       }
-    } catch {
-      // 무시 - 다음 활성화 때 재시도
+    } finally {
+      syncingPushRef.current = false;
     }
   };
 

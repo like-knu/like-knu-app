@@ -2,6 +2,7 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
   NotificationItem,
+  UNREAD_NOTIFICATION_KEY,
   useNotifications
 } from '@/api/notification';
 import BackHeader from '@/common/components/BackHeader';
@@ -13,12 +14,22 @@ import { useDeviceId } from '@/utils/device';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { useSWRConfig } from 'swr';
 
 const NotificationPage = () => {
   const { theme } = useTheme();
   const router = useRouter();
   const { deviceId } = useDeviceId();
   const { data, mutate } = useNotifications();
+  const { mutate: globalMutate } = useSWRConfig();
+
+  const setUnreadCache = (hasUnread: boolean) => {
+    globalMutate(
+      [UNREAD_NOTIFICATION_KEY, deviceId],
+      { hasUnread },
+      { revalidate: false }
+    );
+  };
   const { autoOpenUrl, autoOpenNotificationId } = useLocalSearchParams<{
     autoOpenUrl?: string;
     autoOpenNotificationId?: string;
@@ -47,7 +58,10 @@ const NotificationPage = () => {
 
     if (deviceId && autoOpenNotificationId) {
       markNotificationAsRead(deviceId, autoOpenNotificationId)
-        .then(() => mutate())
+        .then(() => {
+          mutate();
+          globalMutate([UNREAD_NOTIFICATION_KEY, deviceId]);
+        })
         .catch(() => {});
     }
 
@@ -79,6 +93,10 @@ const NotificationPage = () => {
           ),
         { revalidate: false }
       );
+      const stillHasUnread = notifications.some(
+        (n) => n.notificationId !== item.notificationId && !n.read
+      );
+      setUnreadCache(stillHasUnread);
       markNotificationAsRead(deviceId, item.notificationId).catch(() => {});
     }
 
@@ -109,6 +127,7 @@ const NotificationPage = () => {
               (current) => current?.map((n) => (n.read ? n : { ...n, read: true })),
               { revalidate: false }
             );
+            setUnreadCache(false);
             markAllNotificationsAsRead(deviceId).catch(() => {});
           }
         }

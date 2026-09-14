@@ -18,6 +18,10 @@ interface TurnOnNotificationResponse {
   turnOn: boolean;
 }
 
+interface HasUnreadNotificationResponse {
+  hasUnread: boolean;
+}
+
 export const useNotificationStatus = () => {
   const { deviceId } = useDeviceId();
 
@@ -39,6 +43,20 @@ export const registerExpoPushToken = async (deviceId: string, token: string) => 
   const response = await http.post<string, any>('/api/devices/token', { deviceId, token });
   return extractMessageFromResponse(response);
 };
+
+export const useUnreadNotification = () => {
+  const { deviceId } = useDeviceId();
+
+  const fetcher = async (uri: string, deviceId: string | null) => {
+    if (!deviceId) return null;
+    const response = await http.getWithParams<HasUnreadNotificationResponse>(uri, { deviceId });
+    return extractBodyFromResponse<HasUnreadNotificationResponse>(response);
+  };
+
+  return useSWR(['/api/notifications/unread', deviceId], ([uri, deviceId]) => fetcher(uri, deviceId));
+};
+
+export const UNREAD_NOTIFICATION_KEY = '/api/notifications/unread';
 
 export const useNotifications = () => {
   const { deviceId } = useDeviceId();

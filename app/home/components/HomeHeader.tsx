@@ -1,3 +1,4 @@
+import { useUnreadNotification } from '@/api/notification';
 import BellIcon from '@/assets/icons/bell.svg';
 import GrayIconDark from '@/assets/icons/gray-icon-dark.svg'
 import GrayIconLight from '@/assets/icons/gray-icon-light.svg'
@@ -8,12 +9,14 @@ import FontText from '@/common/text/FontText';
 import { campusName } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 const HomeHeader = () => {
   const { theme } = useTheme();
   const router = useRouter();
   const { campus } = useCampus();
+  const { data: unreadData } = useUnreadNotification();
+  const hasUnread = unreadData?.hasUnread ?? false;
 
   return (
     <TabHeader>
@@ -25,6 +28,7 @@ const HomeHeader = () => {
       </Pressable>
       <Pressable style={styles.bellPressable} onPress={() => router.push('/notification')}>
         <BellIcon width={22} height={22} fill={colors[theme].gray200} />
+        {hasUnread && <View style={[styles.badge, { backgroundColor: colors[theme].red }]} />}
       </Pressable>
     </TabHeader>
   );
@@ -43,5 +47,13 @@ const styles = StyleSheet.create({
   },
   bellPressable: {
     padding: 8
+  },
+  badge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 8,
+    height: 8,
+    borderRadius: 4
   }
 });

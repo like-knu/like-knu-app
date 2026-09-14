@@ -32,8 +32,6 @@ const AppLayout = () => {
 
   const onLayoutRootView = useCallback(async () => {
     if (fontsLoaded || fontError) {
-      await checkForUpdates();
-
       setTimeout(async () => {
         await SplashScreen.hideAsync();
       }, 800);
@@ -90,26 +88,19 @@ const AppLayout = () => {
 
 export default AppLayout;
 
-export async function checkForUpdates() {
-  if (__DEV__) {
-    return;
-  }
-
-  const update = await Updates.checkForUpdateAsync();
-
-  if (update.isAvailable) {
-    Updates.fetchUpdateAsync()
-      .then(() => {
-        Updates.reloadAsync();
-      });
-  }
-}
-
 const Content = () => {
   const { theme } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
+  const { isUpdatePending } = Updates.useUpdates();
   useInitializeDevice();
+
+  useEffect(() => {
+    if (__DEV__) return;
+    if (isUpdatePending) {
+      Updates.reloadAsync();
+    }
+  }, [isUpdatePending]);
 
   useEffect(() => {
     http.get('/actuator/health')
