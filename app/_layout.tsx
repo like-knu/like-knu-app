@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAnalytics, logScreenView } from '@react-native-firebase/analytics';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
+import { Observe, ObserveRoot, useObserve } from 'expo-observe';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
@@ -26,16 +27,23 @@ import { SWRConfig } from 'swr';
 
 SplashScreen.preventAutoHideAsync();
 
+// configure()는 호출할 때마다 전체 설정을 교체하므로 옵션은 이 한 곳에서만 지정한다.
+Observe.configure({
+  integrations: { 'expo-router': true }
+});
+
 const AppLayout = () => {
   const [fontsLoaded, fontError] = useFonts(Fonts);
+  const { markInteractive } = useObserve();
 
   const onLayoutRootView = useCallback(async () => {
     if (fontsLoaded || fontError) {
       setTimeout(async () => {
         await SplashScreen.hideAsync();
+        markInteractive();
       }, 800);
     }
-  }, [fontsLoaded, fontError]);
+  }, [fontsLoaded, fontError, markInteractive]);
 
   if (!fontsLoaded && !fontError) {
     return null;
@@ -85,7 +93,7 @@ const AppLayout = () => {
   );
 };
 
-export default AppLayout;
+export default ObserveRoot.wrap(AppLayout);
 
 const Content = () => {
   const { theme } = useTheme();

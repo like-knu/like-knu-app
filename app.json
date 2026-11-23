@@ -12,7 +12,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/icon-ios-v2.icon",
-      "buildNumber": "109",
+      "buildNumber": "110",
       "bundleIdentifier": "com.woopaca.likeknu",
       "infoPlist": {
         "NSAppTransportSecurity": {
@@ -29,7 +29,7 @@
       "appStoreUrl": "https://apps.apple.com/kr/app/%EA%B3%B5%EC%A3%BC%EB%8C%80%EC%B2%98%EB%9F%BC/id6499512208"
     },
     "android": {
-      "versionCode": 109,
+      "versionCode": 110,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-v2.png",
         "backgroundColor": "#FFFFFF"
