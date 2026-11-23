@@ -40,12 +40,12 @@ const CityBusTimetablePage = () => {
         renderItem={({ item }) => busRouteListItem(item)}
         keyExtractor={item => item.routeId!}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={data === undefined ? <ActivityIndicator style={{ paddingVertical: 40 }} /> : null}
+        ListEmptyComponent={data === undefined ? <ActivityIndicator style={{ paddingVertical: 40 }} /> : undefined}
         refreshControl={
           <RefreshControl
             tintColor={colors[theme].gray100}
             refreshing={isLoading}
-            onRefresh={mutate}
+            onRefresh={() => { mutate(); }}
           />
         }
       />

@@ -9,7 +9,7 @@ import {
   BottomSheetModal,
   BottomSheetModalProvider
 } from '@gorhom/bottom-sheet';
-import analytics from '@react-native-firebase/analytics';
+import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-native';
 
@@ -22,7 +22,7 @@ const ShuttleBus = () => {
   const bottomSheetRef = useRef<BottomSheetModal>(null);
 
   const handleOnPress = (shuttleId: string, note: string | null) => {
-    analytics().logSelectContent({
+    logSelectContent(getAnalytics(), {
       content_type: 'select_shuttle',
       item_id: `${shuttleId}`
     });
@@ -55,12 +55,12 @@ const ShuttleBus = () => {
           />}
         keyExtractor={item => item.shuttleId}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={data === undefined ? <ActivityIndicator style={{ paddingVertical: 40 }} /> : null}
+        ListEmptyComponent={data === undefined ? <ActivityIndicator style={{ paddingVertical: 40 }} /> : undefined}
         refreshControl={
           <RefreshControl
             tintColor={colors[theme].gray100}
             refreshing={isLoading}
-            onRefresh={mutate}
+            onRefresh={() => { mutate(); }}
           />
         }
       />

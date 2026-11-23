@@ -10,8 +10,7 @@ import colors from '@/constants/colors';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { ICarouselInstance } from 'react-native-reanimated-carousel';
-import Carousel from 'react-native-reanimated-carousel/src/components/Carousel';
+import { Carousel, type CarouselRef } from 'react-native-reanimated-carousel';
 
 const CityBus = () => {
   const { theme } = useTheme();
@@ -20,7 +19,7 @@ const CityBus = () => {
   const { data: incomingData, isLoading: incomingLoading, mutate: incomingMutate } = useCityBuses(routeType.INCOMING);
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
-  const carouselRef = React.useRef<ICarouselInstance>(null);
+  const carouselRef = React.useRef<CarouselRef>(null);
 
   useEffect(() => {
     carouselRef.current?.scrollTo({ index: activeIndex, animated: true });
@@ -46,7 +45,7 @@ const CityBus = () => {
       </View>
       <Carousel
         ref={carouselRef}
-        width={screenWidth}
+        style={{ width: screenWidth, flex: 1 }}
         data={Object.values(routeType)}
         renderItem={({ item: routeType }) =>
           <View key={routeType.value} style={styles.page}>
@@ -57,7 +56,6 @@ const CityBus = () => {
           </View>}
         loop={false}
         onSnapToItem={setActiveIndex}
-        pagingEnabled={true}
       />
       <RefreshButton mutate={mutate} focusPathname={'/bus'} style={styles.refreshButton} />
     </>

@@ -13,15 +13,6 @@
     "ios": {
       "icon": "./assets/icon-ios-v2.icon",
       "buildNumber": "108",
-      "splash": {
-        "image": "./assets/splash-light-v2.png",
-        "backgroundColor": "#FFFFFF",
-        "dark": {
-          "image": "./assets/splash-dark-v2.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#101012"
-        }
-      },
       "bundleIdentifier": "com.woopaca.likeknu",
       "infoPlist": {
         "NSAppTransportSecurity": {
@@ -43,18 +34,8 @@
         "foregroundImage": "./assets/adaptive-icon-v2.png",
         "backgroundColor": "#FFFFFF"
       },
-      "splash": {
-        "image": "./assets/splash-android-light-v2.png",
-        "backgroundColor": "#FFFFFF",
-        "dark": {
-          "image": "./assets/splash-android-dark-v2.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#101012"
-        }
-      },
       "package": "ac.knu.likeknu",
-      "playStoreUrl": "https://play.google.com/store/apps/details?id=ac.knu.likeknu",
-      "edgeToEdgeEnabled": true
+      "playStoreUrl": "https://play.google.com/store/apps/details?id=ac.knu.likeknu"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -62,20 +43,17 @@
     "plugins": [
       "expo-font",
       "expo-router",
+      "expo-web-browser",
+      "expo-image",
       "@react-native-firebase/app",
       [
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static",
-            "forceStaticLinking": [
-              "RNFBApp",
-              "RNFBAuth",
-              "RNFBFirestore"
-            ]
+            "useFrameworks": "dynamic"
           },
           "android": {
-            "enableProguardInReleaseBuilds": true,
+            "enableMinifyInReleaseBuilds": true,
             "usesCleartextTraffic": true,
             "extraMavenRepos": [
               "https://repository.map.naver.com/archive/maven"
@@ -155,6 +133,30 @@
         {
           "client_id": "clidktcjhe"
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "ios": {
+            "image": "./assets/splash-light-v2.png",
+            "backgroundColor": "#FFFFFF",
+            "enableFullScreenImage_legacy": true,
+            "resizeMode": "contain",
+            "dark": {
+              "image": "./assets/splash-dark-v2.png",
+              "backgroundColor": "#101012"
+            }
+          },
+          "android": {
+            "image": "./assets/splash-android-light-v2.png",
+            "backgroundColor": "#FFFFFF",
+            "resizeMode": "contain",
+            "dark": {
+              "image": "./assets/splash-android-dark-v2.png",
+              "backgroundColor": "#101012"
+            }
+          }
+        }
       ]
     ],
     "scheme": "like-knu",
@@ -174,7 +176,6 @@
       "assetPatternsToBeBundled": [
         "**/*"
       ]
-    },
-    "newArchEnabled": true
+    }
   }
 }

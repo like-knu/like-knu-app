@@ -50,7 +50,7 @@ const MealView = ({ cafeteria, isActive }: MealViewProps) => {
           <RefreshControl
             tintColor={colors[theme].gray100}
             refreshing={isLoading}
-            onRefresh={mutate}
+            onRefresh={() => { mutate(); }}
           />
         }
       />

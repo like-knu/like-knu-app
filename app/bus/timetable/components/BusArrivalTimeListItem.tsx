@@ -8,7 +8,6 @@ import { hexToRgba } from '@/utils/color';
 import { calculateTimeRemaining } from '@/utils/date';
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import AnimatedValue = Animated.AnimatedValue;
 
 interface BusArrivalTimeListItemProps {
   arrivalBus: BusArrivalProps;
@@ -18,7 +17,7 @@ interface BusArrivalTimeListItemProps {
 const BusArrivalTimeListItem = ({ arrivalBus, isNext }: BusArrivalTimeListItemProps) => {
   const { theme } = useTheme();
   const { campus } = useCampus();
-  const animatedBackgroundOpacity = useRef<AnimatedValue>(new Animated.Value(0)).current;
+  const animatedBackgroundOpacity = useRef<Animated.Value>(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (isNext) {

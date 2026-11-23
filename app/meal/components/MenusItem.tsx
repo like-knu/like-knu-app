@@ -1,8 +1,7 @@
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
-import { StyleSheet, View } from 'react-native';
-import { LayoutChangeEvent } from 'react-native/Libraries/Types/CoreEventTypes';
+import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
 export interface MenusItemProps {
   menus: string | null;

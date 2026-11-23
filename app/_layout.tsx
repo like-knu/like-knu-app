@@ -9,7 +9,7 @@ import http from '@/utils/http';
 import '@/utils/pushNotifications';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import analytics from '@react-native-firebase/analytics';
+import { getAnalytics, logScreenView } from '@react-native-firebase/analytics';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Stack, usePathname, useRouter } from 'expo-router';
@@ -17,12 +17,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import * as Updates from 'expo-updates';
 import React, { useCallback, useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { RootSiblingParent } from 'react-native-root-siblings';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppStateStatus } from 'react-native/Libraries/AppState/AppState';
 import { SWRConfig } from 'swr';
 
 SplashScreen.preventAutoHideAsync();
@@ -46,7 +45,7 @@ const AppLayout = () => {
     let currentState = AppState.currentState;
 
     const onAppStateChange = (nextState: AppStateStatus) => {
-      if (currentState.match(/inactive|background/) && nextState === 'active') {
+      if (currentState?.match(/inactive|background/) && nextState === 'active') {
         callback();
       }
       currentState = nextState;
@@ -126,7 +125,7 @@ const Content = () => {
       .then(() => {
       });
 
-    analytics().logScreenView({
+    logScreenView(getAnalytics(), {
       screen_name: pathname,
       screen_class: pathname
     }).then(() => {

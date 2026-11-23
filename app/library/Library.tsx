@@ -5,7 +5,7 @@ import colors from '@/constants/colors';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
-import WebView from 'react-native-webview';
+import WebView from '@/common/components/WebView';
 import { WebViewNativeEvent } from 'react-native-webview/lib/WebViewTypes';
 
 const Library = () => {

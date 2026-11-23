@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Linking, BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import WebView from 'react-native-webview';
+import WebView from '@/common/components/WebView';
 import { WebViewNativeEvent } from 'react-native-webview/lib/WebViewTypes';
 
 const RestaurantMap = () => {

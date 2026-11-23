@@ -4,7 +4,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
 
 interface SearchHeaderProps {
   handleSubmit: (keyword: string) => void
@@ -15,7 +15,7 @@ const SearchHeader = ({ handleSubmit }: SearchHeaderProps) => {
   const router = useRouter();
   const [keyword, setKeyword] = useState<string>('');
   const [isFillText, setIsFillText] = useState<boolean>(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const handleChangeText = (text: string) => {
     if (text.length > 0) {

@@ -19,8 +19,7 @@ import { useDeviceId } from '@/utils/device';
 import http from '@/utils/http';
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { ICarouselInstance } from 'react-native-reanimated-carousel';
-import Carousel from 'react-native-reanimated-carousel/src/components/Carousel';
+import { Carousel, type CarouselRef } from 'react-native-reanimated-carousel';
 
 const Meal = () => {
   const { theme } = useTheme();
@@ -30,7 +29,7 @@ const Meal = () => {
   const { favoriteCafeteria, changeFavoriteCafeteria } = useFavoriteCafeteria();
   const { data: cafeterias } = useCafeterias();
   const { width: screenWidth } = useWindowDimensions();
-  const carouselRef = React.useRef<ICarouselInstance>(null);
+  const carouselRef = React.useRef<CarouselRef>(null);
   const { deviceId } = useDeviceId();
 
   useEffect(() => {
@@ -139,10 +138,9 @@ const Meal = () => {
       </View>
       <Carousel
         ref={carouselRef}
-        width={screenWidth}
-        containerStyle={{ flex: 1 }}
+        style={{ width: screenWidth, flex: 1 }}
         loop={false}
-        enabled={false}
+        scrollEnabled={false}
         data={cafeteriaList}
         renderItem={({ item: cafeteria, index }) =>
           <View key={cafeteria.cafeteriaId} style={styles.page}>

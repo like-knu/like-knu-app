@@ -5,7 +5,7 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { useDeviceId } from '@/utils/device';
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
 import Toast from 'react-native-root-toast';
 
 interface SuggestionItemProps {
@@ -18,7 +18,7 @@ const SuggestionItem = ({ changeVisible }: SuggestionItemProps) => {
   const [content, setContent] = useState<string>('');
   const [isFillText, setIsFillText] = useState<boolean>(false);
   const [keyboardVisible, setKeyboardVisible] = useState<boolean>(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const buttonOpacity = isFillText || keyboardVisible ? 1 : 0.5;
 
   const createClearAlert = () => {

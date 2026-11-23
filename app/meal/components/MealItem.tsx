@@ -9,8 +9,7 @@ import { OperatingStatus } from '@/constants/meal';
 import { MenuProps, OperatingType } from '@/types/mealTypes';
 import { determineTimeStatus } from '@/utils/date';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { LayoutChangeEvent } from 'react-native/Libraries/Types/CoreEventTypes';
+import { Animated, LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
   const operatingStatus = isToday ? determineTimeStatus(menu.operatingTime) : OperatingStatus.PREPARE as OperatingType;
