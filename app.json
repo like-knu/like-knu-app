@@ -157,7 +157,8 @@
             }
           }
         }
-      ]
+      ],
+      "./plugins/withOptionalPortraitFeature"
     ],
     "scheme": "like-knu",
     "extra": {
