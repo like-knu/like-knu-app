@@ -20,6 +20,7 @@ const CityBus = () => {
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
   const carouselRef = React.useRef<CarouselRef>(null);
+  const [carouselHeight, setCarouselHeight] = useState<number>(0);
 
   useEffect(() => {
     carouselRef.current?.scrollTo({ index: activeIndex, animated: true });
@@ -43,20 +44,25 @@ const CityBus = () => {
           <ArrowRightIcon />
         </Pressable>
       </View>
-      <Carousel
-        ref={carouselRef}
-        style={{ width: screenWidth, flex: 1 }}
-        data={Object.values(routeType)}
-        renderItem={({ item: routeType }) =>
-          <View key={routeType.value} style={styles.page}>
-            <CityBusView
-              data={routeType.value === 'incoming' ? incomingData : outgoingData}
-              isLoading={routeType.value === 'incoming' ? incomingLoading : outgoingLoading}
-            />
-          </View>}
-        loop={false}
-        onSnapToItem={setActiveIndex}
-      />
+      <View style={styles.carouselArea} onLayout={(e) => setCarouselHeight(e.nativeEvent.layout.height)}>
+        {carouselHeight > 0 &&
+          <Carousel
+            ref={carouselRef}
+            style={{ width: screenWidth, height: carouselHeight }}
+            defaultIndex={activeIndex}
+            data={Object.values(routeType)}
+            renderItem={({ item: routeType }) =>
+              <View key={routeType.value} style={styles.page}>
+                <CityBusView
+                  data={routeType.value === 'incoming' ? incomingData : outgoingData}
+                  isLoading={routeType.value === 'incoming' ? incomingLoading : outgoingLoading}
+                />
+              </View>}
+            loop={false}
+            onSnapToItem={setActiveIndex}
+          />
+        }
+      </View>
       <RefreshButton mutate={mutate} focusPathname={'/bus'} style={styles.refreshButton} />
     </>
   );
@@ -65,7 +71,11 @@ const CityBus = () => {
 export default CityBus;
 
 const styles = StyleSheet.create({
+  carouselArea: {
+    flex: 1
+  },
   page: {
+    flex: 1,
     alignItems: 'center',
     paddingHorizontal: 20
   },

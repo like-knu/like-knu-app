@@ -30,6 +30,7 @@ const Meal = () => {
   const { data: cafeterias } = useCafeterias();
   const { width: screenWidth } = useWindowDimensions();
   const carouselRef = React.useRef<CarouselRef>(null);
+  const [carouselHeight, setCarouselHeight] = useState<number>(0);
   const { deviceId } = useDeviceId();
 
   useEffect(() => {
@@ -136,18 +137,22 @@ const Meal = () => {
           </>
         }
       </View>
-      <Carousel
-        ref={carouselRef}
-        style={{ width: screenWidth, flex: 1 }}
-        loop={false}
-        scrollEnabled={false}
-        data={cafeteriaList}
-        renderItem={({ item: cafeteria, index }) =>
-          <View key={cafeteria.cafeteriaId} style={styles.page}>
-            <MealView cafeteria={cafeteria} isActive={index === activeIndex} />
-          </View>
+      <View style={styles.carouselArea} onLayout={(e) => setCarouselHeight(e.nativeEvent.layout.height)}>
+        {carouselHeight > 0 &&
+          <Carousel
+            ref={carouselRef}
+            style={{ width: screenWidth, height: carouselHeight }}
+            loop={false}
+            scrollEnabled={false}
+            data={cafeteriaList}
+            renderItem={({ item: cafeteria, index }) =>
+              <View key={cafeteria.cafeteriaId} style={styles.page}>
+                <MealView cafeteria={cafeteria} isActive={index === activeIndex} />
+              </View>
+            }
+          />
         }
-      />
+      </View>
     </PageLayout>
   );
 };
@@ -163,7 +168,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 12
   },
+  carouselArea: {
+    flex: 1
+  },
   page: {
+    flex: 1,
     alignItems: 'center',
     paddingHorizontal: 20
   }
