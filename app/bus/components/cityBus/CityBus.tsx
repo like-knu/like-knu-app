@@ -7,6 +7,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { routeType } from '@/constants/bus';
 import colors from '@/constants/colors';
+import { useTabBarInset } from '@/utils/tabBar';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -14,6 +15,7 @@ import { Carousel, type CarouselRef } from 'react-native-reanimated-carousel';
 
 const CityBus = () => {
   const { theme } = useTheme();
+  const tabBarInset = useTabBarInset();
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const { data: outgoingData, isLoading: outgoingLoading, mutate: outgoingMutate } = useCityBuses(routeType.OUTGOING);
   const { data: incomingData, isLoading: incomingLoading, mutate: incomingMutate } = useCityBuses(routeType.INCOMING);
@@ -63,7 +65,7 @@ const CityBus = () => {
           />
         }
       </View>
-      <RefreshButton mutate={mutate} focusPathname={'/bus'} style={styles.refreshButton} />
+      <RefreshButton mutate={mutate} focusPathname={'/bus'} style={{ ...styles.refreshButton, bottom: 20 + tabBarInset }} />
     </>
   );
 };

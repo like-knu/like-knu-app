@@ -14,6 +14,7 @@ import colors from '@/constants/colors';
 import { AnnouncementProps } from '@/types/announcementType';
 import { ValueNameType } from '@/types/common';
 import { flatMapRemoveDuplicate } from '@/utils/data';
+import { useTabBarInset } from '@/utils/tabBar';
 import { useActionSheet } from '@expo/react-native-action-sheet';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -36,6 +37,7 @@ const Announcement = () => {
     mutate: adMutate
   } = useAdAnnouncements();
   const { theme } = useTheme();
+  const tabBarInset = useTabBarInset();
   const router = useRouter();
   const { showActionSheetWithOptions } = useActionSheet();
   const announcements = flatMapRemoveDuplicate<AnnouncementProps[]>(announcementsResponse);
@@ -109,6 +111,7 @@ const Announcement = () => {
         mutate={mutate}
         adMutate={adMutate}
         resetDependency={category}
+        bottomInset={tabBarInset}
       />
     </PageLayout>
   );

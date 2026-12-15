@@ -5,6 +5,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { CafeteriaProps, MenuProps } from '@/types/mealTypes';
+import { useTabBarInset } from '@/utils/tabBar';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -16,6 +17,7 @@ export interface MealViewProps {
 
 const MealView = ({ cafeteria, isActive }: MealViewProps) => {
   const { theme } = useTheme();
+  const tabBarInset = useTabBarInset();
   const { width } = useWindowDimensions();
   const [dateIndex, setDateIndex] = useState<number>(0);
   const [meals, setMeals] = useState<MenuProps[]>([]);
@@ -43,6 +45,7 @@ const MealView = ({ cafeteria, isActive }: MealViewProps) => {
   const MealItemList = ({ meals }: { meals: MenuProps[] }) => {
     return (
       <FlatList
+        contentContainerStyle={{ paddingBottom: tabBarInset }}
         data={meals}
         renderItem={({ item }) => <MealItem menu={item} isToday={dateIndex === 0} />}
         showsVerticalScrollIndicator={false}

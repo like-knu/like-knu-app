@@ -12,6 +12,7 @@ interface InfiniteScrollViewProps {
   resetDependency?: any;
   mutate: () => void;
   adMutate?: () => void;
+  bottomInset?: number;
 }
 
 const InfiniteScrollView = ({
@@ -21,7 +22,8 @@ const InfiniteScrollView = ({
                               resetDependency,
                               isLoading,
                               mutate,
-                              adMutate
+                              adMutate,
+                              bottomInset = 0
                             }: InfiniteScrollViewProps) => {
   const { theme } = useTheme();
   const contentRef = useRef<FlatList>(null);
@@ -44,7 +46,7 @@ const InfiniteScrollView = ({
   return (
     <FlatList
       ref={contentRef}
-      contentContainerStyle={styles.contents}
+      contentContainerStyle={[styles.contents, { paddingBottom: bottomInset }]}
       data={data}
       renderItem={({ item }) => <AnnouncementItem announcement={item} />}
       keyExtractor={(item) => item.announcementId}

@@ -12,6 +12,7 @@ import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
 import { API_URL } from '@/utils/http';
+import { useTabBarInset } from '@/utils/tabBar';
 import * as Application from 'expo-application';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
@@ -19,6 +20,7 @@ import { Alert, Linking, Platform, ScrollView, StyleSheet, View } from 'react-na
 
 const Home = () => {
   const { theme } = useTheme();
+  const tabBarInset = useTabBarInset();
 
   const checkAppVersion = async () => {
     const response = await fetch(`${API_URL}/api/versions`);
@@ -67,7 +69,7 @@ const Home = () => {
       <HomeHeader />
       {/*<HomeBannerAd />*/}
       <ScrollView
-        contentContainerStyle={styles.scrollView}
+        contentContainerStyle={[styles.scrollView, { paddingBottom: 10 + tabBarInset }]}
         showsVerticalScrollIndicator={false}
       >
         <HomeBanner />

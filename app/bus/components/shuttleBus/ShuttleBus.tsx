@@ -3,6 +3,7 @@ import BusRouteListItem from '@/app/bus/components/BusRouteListItem';
 import ShuttleBusView from '@/app/bus/components/shuttleBus/ShuttleBusView';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
+import { useTabBarInset } from '@/utils/tabBar';
 import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
@@ -15,6 +16,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-n
 
 const ShuttleBus = () => {
   const { theme } = useTheme();
+  const tabBarInset = useTabBarInset();
   const { data, isLoading, mutate } = useShuttleRoutes();
   const [shuttleId, setShuttleId] = useState<string>('');
   const [note, setNote] = useState<string | null>(null);
@@ -44,7 +46,7 @@ const ShuttleBus = () => {
   return (
     <BottomSheetModalProvider>
       <FlatList
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, { paddingBottom: tabBarInset }]}
         data={data}
         renderItem={({ item }) =>
           <BusRouteListItem
