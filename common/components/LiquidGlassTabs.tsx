@@ -1,5 +1,6 @@
+import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
-import colors from '@/constants/colors';
+import colors, { campusColors } from '@/constants/colors';
 import { fontName } from '@/constants/fonts';
 import * as Haptics from 'expo-haptics';
 import { NativeTabs } from 'expo-router/native-tabs';
@@ -16,12 +17,13 @@ const tabs = [
 
 const LiquidGlassTabs = () => {
   const { theme } = useTheme();
+  const { campus } = useCampus();
 
   return (
     <NativeTabs
       screenListeners={{ tabPress: () => Haptics.selectionAsync() }}
       // 비선택 탭의 색상은 iOS가 직접 정하므로 선택된 탭의 색상만 지정한다.
-      tintColor={colors[theme].contrast}
+      tintColor={campus ? campusColors[campus] : colors[theme].contrast}
       labelStyle={{ fontFamily: fontName.bold, fontSize: 11 }}
       // 앱에서 고른 테마가 시스템 테마와 달라도 탭바가 앱 테마를 따르게 한다.
       unstable_nativeProps={{ colorScheme: theme }}
