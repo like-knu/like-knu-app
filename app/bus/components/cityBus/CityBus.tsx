@@ -65,7 +65,12 @@ const CityBus = () => {
           />
         }
       </View>
-      <RefreshButton mutate={mutate} focusPathname={'/bus'} style={{ ...styles.refreshButton, bottom: 20 + tabBarInset }} />
+      <RefreshButton
+        floating
+        mutate={mutate}
+        focusPathname={'/bus'}
+        style={{ ...styles.refreshButton, bottom: 20 + tabBarInset }}
+      />
     </>
   );
 };
