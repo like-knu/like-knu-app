@@ -63,6 +63,8 @@ export const campusColors = {
   yesan: '#E2981E'
 };
 
+export const scheduleColors = ['#F97316', '#10B981', '#A855F7', '#EC4899', '#06B6D4', '#EAB308'];
+
 export const clubCategoryColors = {
   academic: {
     name: '학술',

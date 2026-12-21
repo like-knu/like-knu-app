@@ -3,19 +3,30 @@ import XCircleIcon from '@/assets/icons/x-circle.svg';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
 
 interface SearchHeaderProps {
-  handleSubmit: (keyword: string) => void
+  handleSubmit: (keyword: string) => void;
+  /** 바깥에서 입력값을 바꿀 때 넘긴다. 예: 추천 검색어를 눌렀을 때 */
+  value?: string;
+  onChangeText?: (keyword: string) => void;
+  placeholder?: string;
 }
 
-const SearchHeader = ({ handleSubmit }: SearchHeaderProps) => {
+const SearchHeader = ({ handleSubmit, value, onChangeText, placeholder = '검색어를 입력하세요' }: SearchHeaderProps) => {
   const { theme } = useTheme();
   const router = useRouter();
   const [keyword, setKeyword] = useState<string>('');
   const [isFillText, setIsFillText] = useState<boolean>(false);
   const inputRef = useRef<TextInputInstance>(null);
+
+  useEffect(() => {
+    if (value !== undefined) {
+      setKeyword(value);
+      setIsFillText(value.length > 0);
+    }
+  }, [value]);
 
   const handleChangeText = (text: string) => {
     if (text.length > 0) {
@@ -24,11 +35,13 @@ const SearchHeader = ({ handleSubmit }: SearchHeaderProps) => {
       setIsFillText(false);
     }
     setKeyword(text);
+    onChangeText?.(text);
   };
 
   const clearText = () => {
     setKeyword('');
     setIsFillText(false);
+    onChangeText?.('');
     inputRef.current?.focus();
   };
 
@@ -45,7 +58,7 @@ const SearchHeader = ({ handleSubmit }: SearchHeaderProps) => {
         placeholderTextColor={colors[theme].gray200}
         onChangeText={handleChangeText}
         value={keyword}
-        placeholder="검색어를 입력하세요"
+        placeholder={placeholder}
         keyboardAppearance={theme}
         allowFontScaling={false}
         returnKeyType={'search'}
