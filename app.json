@@ -147,11 +147,12 @@
             }
           },
           "android": {
-            "image": "./assets/splash-android-light-v2.png",
+            "image": "./assets/splash-android-light-v3.png",
+            "imageWidth": 180,
             "backgroundColor": "#FFFFFF",
             "resizeMode": "contain",
             "dark": {
-              "image": "./assets/splash-android-dark-v2.png",
+              "image": "./assets/splash-android-dark-v3.png",
               "backgroundColor": "#101012"
             }
           }
