@@ -16,6 +16,7 @@ const DISMISSED_BANNERS_KEY = 'dismissedHomeBanners';
 const VIEW_COUNTS_KEY = 'homeBannerViewCounts';
 const MAX_VIEWS = 2;
 const BANNER_MARGIN_BOTTOM = 10;
+const BUNDLE_FEATURE_VERSION = '6.5.0';
 
 type ViewCounts = Record<number, number>;
 
@@ -73,10 +74,10 @@ const meetsVersionRequirement = (banner: HomeBannerProps) => {
   if (!banner.minAppVersion) {
     return true;
   }
-  const currentVersion = Application.nativeApplicationVersion;
-  if (!currentVersion) {
-    return false;
-  }
+  const nativeVersion = Application.nativeApplicationVersion;
+  const currentVersion = nativeVersion && compareVersions(nativeVersion, BUNDLE_FEATURE_VERSION) > 0
+    ? nativeVersion
+    : BUNDLE_FEATURE_VERSION;
   return compareVersions(currentVersion, banner.minAppVersion) >= 0;
 };
 

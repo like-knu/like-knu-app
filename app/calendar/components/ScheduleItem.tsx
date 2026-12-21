@@ -1,28 +1,39 @@
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
-import { ScheduleProps } from '@/types/calendarTypes';
-import { StyleSheet, View } from 'react-native';
+import { hexToRgba } from '@/utils/color';
+import { CalendarEvent } from '@/utils/schedule';
+import { Pressable, StyleSheet } from 'react-native';
 
 interface ScheduleItemProps {
-  schedule: ScheduleProps;
+  event: CalendarEvent;
+  color?: string;
+  highlighted?: boolean;
+  onPress?: () => void;
 }
 
-const ScheduleItem = ({ schedule }: ScheduleItemProps) => {
+const ScheduleItem = ({ event, color, highlighted = false, onPress }: ScheduleItemProps) => {
   const { theme } = useTheme();
+  const palette = colors[theme];
 
   return (
-    <View style={[styles.container, { borderLeftColor: colors[theme].contrast }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <FontText fontWeight="500"
-                  style={[styles.date, { color: colors[theme].gray100 }]}>
-          {schedule.scheduleDate}
-        </FontText>
-      </View>
-      <FontText fontWeight="500" style={{ color: schedule.isToday ? colors[theme].blue : colors[theme].contrast }}>
-        {schedule.scheduleContents}
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.container,
+        { borderLeftColor: color ?? palette.gray200 },
+        highlighted && color && { backgroundColor: hexToRgba(color, 0.1) },
+        pressed && { backgroundColor: palette.press }
+      ]}
+    >
+      <FontText fontWeight="500" style={[styles.date, { color: palette.gray100 }]}>
+        {event.label}
       </FontText>
-    </View>
+      <FontText fontWeight={highlighted ? '600' : '500'} style={{ color: palette.contrast }}>
+        {event.contents}
+      </FontText>
+    </Pressable>
   );
 };
 
@@ -30,10 +41,10 @@ export default ScheduleItem;
 
 const styles = StyleSheet.create({
   container: {
-    borderLeftWidth: 2,
-    paddingLeft: 16,
+    borderLeftWidth: 3,
+    paddingLeft: 14,
     paddingVertical: 8,
-    marginLeft: 10
+    marginBottom: 4
   },
   date: {
     fontSize: 13
