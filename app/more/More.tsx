@@ -1,41 +1,68 @@
 import CampusSetting from '@/app/more/components/CampusSetting';
 import NotificationSetting from '@/app/more/components/NotificationSetting';
+import SettingRow from '@/app/more/components/SettingRow';
+import SettingSection from '@/app/more/components/SettingSection';
 import ThemeSetting from '@/app/more/components/ThemeSetting';
+import BookmarkIcon from '@/assets/icons/bookmark-fill.svg';
+import ChatIcon from '@/assets/icons/chat-fill.svg';
 import PageLayout from '@/common/components/PageLayout';
 import TabHeader from '@/common/components/TabHeader';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
+import { OPEN_CHAT_URL } from '@/constants/link';
+import { useTabBarInset } from '@/utils/tabBar';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 const More = () => {
   const { theme } = useTheme();
   const router = useRouter();
+  const tabBarInset = useTabBarInset();
 
   return (
-    <PageLayout edges={['top']}>
+    <PageLayout edges={['top']} style={{ backgroundColor: colors[theme].background }}>
       <TabHeader>
         <FontText fontWeight="700" style={styles.title}>더보기</FontText>
       </TabHeader>
-      <View style={styles.settingContainer}>
-        <FontText fontWeight="600"
-                  style={[styles.settingTitle, { color: colors[theme].gray100 }]}>캠퍼스</FontText>
-        <CampusSetting />
-        <FontText fontWeight="600" style={[styles.settingTitle, { color: colors[theme].gray100 }]}>화면 테마</FontText>
-        <ThemeSetting />
-        <FontText fontWeight="600" style={[styles.settingTitle, { color: colors[theme].gray100 }]}>알림</FontText>
-        <NotificationSetting />
-        <FontText style={[styles.version, { color: colors[theme].gray200 }]}>
-          버전 {Application.nativeApplicationVersion} ({Application.nativeBuildVersion})
-        </FontText>
-        <Pressable onPress={() => router.push('/emoji-license')} hitSlop={8} accessibilityRole="link">
-          <FontText style={[styles.emojiLicense, { color: colors[theme].gray200 }]}>
-            이모지: 토스페이스 © Viva Republica
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 20 + tabBarInset }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <SettingSection title="내 캠퍼스">
+          <CampusSetting />
+        </SettingSection>
+        <SettingSection title="알림">
+          <NotificationSetting />
+        </SettingSection>
+        <SettingSection title="화면 테마">
+          <ThemeSetting />
+        </SettingSection>
+        <SettingSection title="공지사항 · 문의">
+          <SettingRow
+            icon={BookmarkIcon}
+            label="북마크한 공지사항"
+            onPress={() => router.push('/announcement/bookmark')}
+          />
+          <SettingRow
+            icon={ChatIcon}
+            label="문의/요청"
+            value="카카오톡 오픈채팅"
+            onPress={() => Linking.openURL(OPEN_CHAT_URL)}
+          />
+        </SettingSection>
+        <View style={styles.footer}>
+          <FontText style={[styles.footerText, { color: colors[theme].gray200 }]}>
+            버전 {Application.nativeApplicationVersion} ({Application.nativeBuildVersion})
           </FontText>
-        </Pressable>
-      </View>
+          <Pressable onPress={() => router.push('/emoji-license')} hitSlop={8} accessibilityRole="link">
+            <FontText style={[styles.footerText, { color: colors[theme].gray200 }]}>
+              이모지: 토스페이스 © Viva Republica
+            </FontText>
+          </Pressable>
+        </View>
+      </ScrollView>
     </PageLayout>
   );
 };
@@ -46,21 +73,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22
   },
-  settingContainer: {
+  content: {
     paddingHorizontal: 20,
-    paddingVertical: 10
+    paddingTop: 6,
+    gap: 20
   },
-  settingTitle: {
-    fontSize: 18
+  footer: {
+    alignItems: 'center',
+    gap: 6
   },
-  version: {
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 10
-  },
-  emojiLicense: {
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: 6
+  footerText: {
+    fontSize: 12
   }
 });

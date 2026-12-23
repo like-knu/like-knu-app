@@ -2,6 +2,7 @@ import ChatDotsIcon from '@/assets/icons/chat-dots.svg';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
+import { OPEN_CHAT_URL } from '@/constants/link';
 import React from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,7 +11,7 @@ const HomeOpenChat = () => {
 
   return (
     <Pressable style={[styles.container, { backgroundColor: colors[theme].container }]}
-               onPress={() => Linking.openURL('https://open.kakao.com/o/stp3zoyg')}>
+               onPress={() => Linking.openURL(OPEN_CHAT_URL)}>
       <View style={styles.box}>
         <ChatDotsIcon width={28} height={28} />
         <FontText fontWeight="600" style={styles.title}>문의/요청</FontText>
