@@ -7,6 +7,7 @@ import HomeMeal from '@/app/home/components/HomeMeal';
 import HomeOpenChat from '@/app/home/components/HomeOpenChat';
 import HomeRestaurantMap from '@/app/home/components/HomeRestaurantMap';
 import HomeUnivClub from '@/app/home/components/HomeUnivClub';
+import HomeWebsites from '@/app/home/components/HomeWebsites';
 import HomeNativeAdCard from '@/common/ads/HomeNativeAdCard';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -79,6 +80,7 @@ const Home = () => {
           <HomeUnivClub />
           {/*<HomeCampusMap />*/}
           <HomeRestaurantMap />
+          <HomeWebsites />
         </View>
         <HomeAnnouncement />
         <HomeNativeAdCard />

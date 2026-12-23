@@ -183,7 +183,7 @@ const Content = () => {
   return (
     <Stack screenOptions={{
       headerShown: false,
-      contentStyle: { backgroundColor: colors[theme][pathname === '/' ? 'background' : 'container'] }
+      contentStyle: { backgroundColor: colors[theme][pathname === '/' || pathname === '/websites' ? 'background' : 'container'] }
     }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
