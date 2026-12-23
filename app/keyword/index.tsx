@@ -29,6 +29,7 @@ import {
   TouchableWithoutFeedback,
   View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const MAX_KEYWORDS = 10;
 const MIN_KEYWORD_LENGTH = 2;
@@ -36,11 +37,15 @@ const MAX_KEYWORD_LENGTH = 10;
 
 const KeywordPage = () => {
   const { theme } = useTheme();
+  const palette = colors[theme];
+  const { bottom } = useSafeAreaInsets();
   const { deviceId } = useDeviceId();
-  const { data: statusData, mutate: mutateStatus } = useNotificationStatus();
+  const { data: statusData, error: statusError, mutate: mutateStatus } = useNotificationStatus();
   const { data: keywordsData, mutate: mutateKeywords } = useKeywords();
   const [input, setInput] = useState('');
-  const [toggling, setToggling] = useState(false);
+  // 저장하는 동안 토글에 표시할 값. 누른 값을 바로 반영하지 않으면 토글이 이전 값으로 되돌아가 저장된 설정과 어긋날 수 있다.
+  const [pendingTurnOn, setPendingTurnOn] = useState<boolean | null>(null);
+  const toggling = pendingTurnOn !== null;
   const [permissionGranted, setPermissionGranted] = useState(true);
   const [seededTurnOn, setSeededTurnOn] = useState<boolean | null>(null);
   const [seededKeywords, setSeededKeywords] = useState<KeywordResponse[] | null>(null);
@@ -126,7 +131,7 @@ const KeywordPage = () => {
 
   const handleToggle = async (value: boolean) => {
     if (!deviceId || toggling) return;
-    setToggling(true);
+    setPendingTurnOn(value);
     try {
       if (value) {
         let token: string | undefined;
@@ -148,7 +153,7 @@ const KeywordPage = () => {
       Alert.alert('오류', '알림 설정을 변경하지 못했어요.');
       await mutateStatus();
     } finally {
-      setToggling(false);
+      setPendingTurnOn(null);
     }
   };
 
@@ -165,7 +170,7 @@ const KeywordPage = () => {
       return;
     }
     if (keywords.some((k) => k.keyword === normalized)) {
-      Alert.alert('이미 등록된 키워드예요.');
+      Alert.alert('이미 등록한 키워드예요');
       return;
     }
 
@@ -215,114 +220,104 @@ const KeywordPage = () => {
   return (
     <PageLayout edges={['top']}>
       <BackHeader title="키워드 알림" />
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-          <View style={[styles.toggleRow, { borderBottomColor: colors[theme].gray300 }]}>
-            <View style={{ flex: 1 }}>
-              <FontText fontWeight="500" style={[styles.toggleLabel, { color: colors[theme].contrast }]}>
-                키워드 알림 받기
-              </FontText>
-              <FontText style={[styles.toggleHelper, { color: colors[theme].gray100 }]}>
-                새 공지 제목에 키워드가 포함되면 푸시로 알려드려요
-              </FontText>
-            </View>
-            {isStatusReady ? (
-              <Switch
-                value={turnOn}
-                onValueChange={handleToggle}
-                disabled={toggling}
-                trackColor={{ true: colors[theme].blue, false: colors[theme].gray200 }}
-              />
-            ) : (
-              <View style={styles.toggleSkeleton}>
-                <ActivityIndicator color={colors[theme].gray200} />
-              </View>
-            )}
-          </View>
-
-          {turnOn && !permissionGranted && (
-            <Pressable
-              onPress={openSystemSettings}
-              style={[styles.permissionBanner, {
-                backgroundColor: colors[theme].background,
-                borderColor: colors[theme].gray300
-              }]}
-            >
-              <FontText style={[styles.permissionText, { color: colors[theme].contrast }]}>
-                푸시 알림 권한이 꺼져 있어요. 알림 내역은 쌓이지만 푸시는 오지 않아요.
-              </FontText>
-              <FontText fontWeight="600" style={[styles.permissionAction, { color: colors[theme].blue }]}>
-                설정 열기 →
-              </FontText>
-            </Pressable>
+      {!isStatusReady ? (
+        <View style={styles.centered}>
+          {statusError ? (
+            <FontText style={{ color: palette.gray100 }}>알림 설정을 불러오지 못했어요</FontText>
+          ) : (
+            <ActivityIndicator color={palette.gray200} />
           )}
-
-          <View style={[styles.section, { opacity: turnOn ? 1 : 0.4 }]} pointerEvents={turnOn ? 'auto' : 'none'}>
-            <FontText fontWeight="600" style={[styles.sectionTitle, { color: colors[theme].contrast }]}>
-              키워드 ({keywords.length}/{MAX_KEYWORDS})
+        </View>
+      ) : (
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={{ paddingBottom: bottom + 20 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <FontText style={[styles.description, { color: palette.gray100 }]}>
+              새 공지 제목에 등록한 키워드가 있으면 알려드려요.
             </FontText>
-            <FontText style={[styles.helper, { color: colors[theme].gray100 }]}>
-              관심 있는 단어를 등록하세요. 최대 {MAX_KEYWORDS}개, 각 {MIN_KEYWORD_LENGTH}~{MAX_KEYWORD_LENGTH}자까지 등록할 수 있어요.
-            </FontText>
 
-            <View style={styles.inputRow}>
-              <View style={[styles.inputBox, {
-                backgroundColor: colors[theme].background,
-                borderColor: colors[theme].gray300
-              }]}>
-                <TextInput
-                  value={input}
-                  onChangeText={setInput}
-                  placeholder="예: 장학금"
-                  placeholderTextColor={colors[theme].gray200}
-                  style={[styles.input, { color: colors[theme].contrast }]}
-                  maxLength={MAX_KEYWORD_LENGTH}
-                  returnKeyType="done"
-                  onSubmitEditing={handleAdd}
-                  editable={turnOn}
-                />
-              </View>
-              <Pressable
-                style={[styles.addButton, {
-                  backgroundColor: input.trim() ? colors[theme].blue : colors[theme].gray200
-                }]}
-                disabled={!input.trim()}
-                onPress={handleAdd}
-              >
-                <FontText fontWeight="600" style={styles.addButtonText}>추가</FontText>
-              </Pressable>
+            <View style={styles.mainRow}>
+              <FontText fontWeight="600" style={styles.label}>키워드 알림 받기</FontText>
+              <Switch
+                value={pendingTurnOn ?? turnOn}
+                onValueChange={handleToggle}
+                disabled={toggling || !deviceId}
+                accessibilityLabel="키워드 알림 받기"
+                trackColor={{ true: palette.blue, false: palette.gray200 }}
+              />
             </View>
 
-            {!isKeywordsReady ? (
-              <View style={styles.keywordsLoading}>
-                <ActivityIndicator color={colors[theme].gray200} />
-              </View>
-            ) : keywords.length === 0 ? (
-              <FontText style={[styles.empty, { color: colors[theme].gray200 }]}>
-                아직 등록한 키워드가 없어요.
-              </FontText>
-            ) : (
-              <View style={styles.chipContainer}>
-                {keywords.map((item) => (
+            {turnOn && (
+              <>
+                <FontText fontWeight="600" style={styles.sectionTitle}>
+                  키워드 {keywords.length}/{MAX_KEYWORDS}
+                </FontText>
+                <View style={styles.inputRow}>
+                  <View style={[styles.inputBox, { backgroundColor: palette.background, borderColor: palette.gray300 }]}>
+                    <TextInput
+                      value={input}
+                      onChangeText={setInput}
+                      placeholder="예: 장학금"
+                      placeholderTextColor={palette.gray200}
+                      style={[styles.input, { color: palette.contrast }]}
+                      maxLength={MAX_KEYWORD_LENGTH}
+                      returnKeyType="done"
+                      onSubmitEditing={handleAdd}
+                      accessibilityLabel="키워드 입력"
+                    />
+                  </View>
                   <Pressable
-                    key={item.keyword}
-                    style={[styles.chip, {
-                      backgroundColor: colors[theme].background,
-                      borderColor: colors[theme].gray300
-                    }]}
-                    onPress={() => handleRemove(item)}
+                    style={[styles.addButton, { backgroundColor: input.trim() ? palette.blue : palette.gray200 }]}
+                    disabled={!input.trim()}
+                    onPress={handleAdd}
+                    accessibilityRole="button"
                   >
-                    <FontText style={[styles.chipText, { color: colors[theme].contrast }]}>
-                      {item.keyword}
-                    </FontText>
-                    <FontText style={[styles.chipRemove, { color: colors[theme].gray100 }]}>✕</FontText>
+                    <FontText fontWeight="600" style={styles.addButtonText}>추가</FontText>
                   </Pressable>
-                ))}
-              </View>
+                </View>
+                <FontText style={[styles.helper, { color: palette.gray100 }]}>
+                  {MIN_KEYWORD_LENGTH}~{MAX_KEYWORD_LENGTH}자로 최대 {MAX_KEYWORDS}개까지 등록할 수 있어요
+                </FontText>
+
+                {!isKeywordsReady ? (
+                  <ActivityIndicator color={palette.gray200} style={styles.keywordsLoading} />
+                ) : (
+                  <View style={styles.chipContainer}>
+                    {keywords.map((item) => (
+                      <Pressable
+                        key={item.keyword}
+                        style={[styles.chip, { backgroundColor: palette.background, borderColor: palette.gray300 }]}
+                        onPress={() => handleRemove(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${item.keyword} 삭제`}
+                      >
+                        <FontText fontWeight="600" style={styles.chipText}>{item.keyword}</FontText>
+                        <FontText style={[styles.chipRemove, { color: palette.gray100 }]}>✕</FontText>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+
+                {!permissionGranted && (
+                  <Pressable
+                    onPress={openSystemSettings}
+                    accessibilityRole="button"
+                    style={[styles.permissionBanner, { backgroundColor: palette.background, borderColor: palette.gray300 }]}
+                  >
+                    <FontText style={styles.permissionText}>
+                      푸시 알림 권한이 꺼져 있어 알림을 받을 수 없어요. 대신 알림 내역에서 볼 수 있어요.
+                    </FontText>
+                    <FontText fontWeight="600" style={[styles.permissionText, { color: palette.blue }]}>설정 열기 →</FontText>
+                  </Pressable>
+                )}
+              </>
             )}
-          </View>
-        </ScrollView>
-      </TouchableWithoutFeedback>
+          </ScrollView>
+        </TouchableWithoutFeedback>
+      )}
     </PageLayout>
   );
 };
@@ -330,62 +325,40 @@ const KeywordPage = () => {
 export default KeywordPage;
 
 const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   body: {
     flex: 1,
     paddingHorizontal: 20
   },
-  toggleRow: {
+  description: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 8
+  },
+  mainRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1
-  },
-  toggleLabel: {
-    fontSize: 17,
-    marginBottom: 4
-  },
-  toggleHelper: {
-    fontSize: 13,
-    lineHeight: 18
-  },
-  toggleSkeleton: {
-    width: 51,
-    height: 31,
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  permissionBanner: {
-    marginTop: 12,
-    paddingHorizontal: 14,
+    justifyContent: 'space-between',
     paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1
+    marginTop: 12,
+    gap: 12
   },
-  permissionText: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 6
-  },
-  permissionAction: {
-    fontSize: 13
-  },
-  section: {
-    paddingTop: 20
+  label: {
+    fontSize: 17
   },
   sectionTitle: {
     fontSize: 16,
-    marginBottom: 8
-  },
-  helper: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 16
+    marginTop: 24,
+    marginBottom: 10
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: 8,
-    marginBottom: 20
+    gap: 8
   },
   inputBox: {
     flex: 1,
@@ -406,34 +379,44 @@ const styles = StyleSheet.create({
   },
   addButtonText: {
     color: '#FFFFFF',
-    fontSize: 14
+    fontSize: 15
   },
-  empty: {
-    fontSize: 14,
+  helper: {
+    fontSize: 13,
     marginTop: 8
   },
   keywordsLoading: {
-    paddingVertical: 24,
-    alignItems: 'center'
+    paddingVertical: 24
   },
   chipContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8
+    gap: 8,
+    marginTop: 16
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: 1,
     gap: 6
   },
   chipText: {
-    fontSize: 14
+    fontSize: 15
   },
   chipRemove: {
     fontSize: 12
+  },
+  permissionBanner: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 16,
+    gap: 6
+  },
+  permissionText: {
+    fontSize: 14
   }
 });
