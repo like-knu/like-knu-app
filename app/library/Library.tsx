@@ -40,7 +40,7 @@ const Library = () => {
   }, [navigationState?.canGoBack, pathname]);
 
   return (
-    <PageLayout edges={['top']} style={{ backgroundColor: colors[theme].container }}>
+    <PageLayout fullWidth edges={['top']} style={{ backgroundColor: colors[theme].container }}>
       <BackHeader title="도서관" onPress={() => {
         navigationState?.url == 'https://library.kongju.ac.kr/#/' ? router.back() : webViewRef.current?.goBack();
       }} />

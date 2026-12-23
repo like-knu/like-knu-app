@@ -81,7 +81,7 @@ const WebViewPage = ({ id, url, title, announcementTitle, isBookmarked }: Announ
   }, [navigationState?.canGoBack, pathname]);
 
   return (
-    <PageLayout edges={['top']}>
+    <PageLayout fullWidth edges={['top']}>
       <BackHeader
         title={title}
         button={

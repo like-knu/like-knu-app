@@ -63,7 +63,7 @@ const RestaurantMap = () => {
   };
 
   return (
-    <PageLayout edges={['top']} style={{ backgroundColor: colors[theme].container }}>
+    <PageLayout fullWidth edges={['top']} style={{ backgroundColor: colors[theme].container }}>
       <CloseHeader
         button={<CloseButton />}
       />

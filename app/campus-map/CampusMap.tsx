@@ -74,7 +74,7 @@ const CampusMap = () => {
   };
 
   return (
-    <PageLayout edges={['top']}>
+    <PageLayout fullWidth edges={['top']}>
       <BackHeader
         title="캠퍼스 맵"
         button={<CampusSwitch campus={campus} handleSelectCampus={changeCampus} />}
