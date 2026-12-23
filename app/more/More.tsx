@@ -6,12 +6,14 @@ import ThemeSetting from '@/app/more/components/ThemeSetting';
 import BookmarkIcon from '@/assets/icons/bookmark-fill.svg';
 import ChatIcon from '@/assets/icons/chat-fill.svg';
 import StarIcon from '@/assets/icons/star.svg';
+import BlockedIcon from '@/assets/icons/x-circle.svg';
 import PageLayout from '@/common/components/PageLayout';
 import TabHeader from '@/common/components/TabHeader';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { OPEN_CHAT_URL } from '@/constants/link';
+import { useBlockedLoungeAuthors } from '@/utils/loungeStorage';
 import { useTabBarInset } from '@/utils/tabBar';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
@@ -21,6 +23,7 @@ const More = () => {
   const { theme } = useTheme();
   const router = useRouter();
   const tabBarInset = useTabBarInset();
+  const { blockedAuthors } = useBlockedLoungeAuthors();
 
   return (
     <PageLayout edges={['top']} style={{ backgroundColor: colors[theme].background }}>
@@ -36,6 +39,14 @@ const More = () => {
         </SettingSection>
         <SettingSection title="알림">
           <NotificationSetting />
+        </SettingSection>
+        <SettingSection title="캠퍼스 라운지">
+          <SettingRow
+            icon={BlockedIcon}
+            label="차단한 작성자"
+            value={blockedAuthors.length > 0 ? `${blockedAuthors.length}명` : undefined}
+            onPress={() => router.push('/lounge-blocks')}
+          />
         </SettingSection>
         <SettingSection title="화면 테마">
           <ThemeSetting />

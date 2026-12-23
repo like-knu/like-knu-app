@@ -176,14 +176,14 @@ export const useLoungeActions = (mutate: KeyedMutator<LoungeFeedData>, onPostRem
         } else if (selectedIndex === 1) {
           Alert.alert(
             '작성자를 차단할까요?',
-            `차단하면 '${nickname}'님의 글과 답글이 더 이상 보이지 않아요.`,
+            `차단하면 '${nickname}'님의 글과 답글이 더 이상 보이지 않아요. 더보기에서 언제든 해제할 수 있어요.`,
             [
               { text: '취소', style: 'cancel' },
               {
                 text: '차단하기',
                 style: 'destructive',
                 onPress: async () => {
-                  await blockAuthor(authorToken);
+                  await blockAuthor(authorToken, nickname);
                   if (targetType === 'POST') onPostRemoved?.();
                   showToast('작성자를 차단했어요.', theme);
                 }

@@ -208,9 +208,9 @@ export const updateLoungeNotification = async (deviceId: string, turnOn: boolean
   return extractBodyFromResponse<LoungeNotificationSetting>(response);
 };
 
-/** 이미 서버에 있는 작성자는 건너뛰므로 전체 목록을 보내도 된다. */
+/** 서버의 차단 목록을 보낸 목록과 똑같이 맞춘다. */
 export const saveLoungeBlocks = async (deviceId: string, authorTokens: string[]) => {
-  await http.post<void, any>('/api/lounge/blocks', { deviceId, authorTokens });
+  await http.put<void, any>('/api/lounge/blocks', { deviceId, authorTokens });
 };
 
 export const extractLoungeErrorMessage = (error: any, fallback: string): string => {
