@@ -12,7 +12,6 @@ import colors from '@/constants/colors';
 import { API_URL } from '@/utils/http';
 import { useTabBarInset } from '@/utils/tabBar';
 import * as Application from 'expo-application';
-import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Alert, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -80,7 +79,6 @@ const Home = () => {
           <HomeCalendar />
         </View>
       </ScrollView>
-      <StatusBar style={theme === 'light' ? 'dark' : 'light'} />
     </PageLayout>
   );
 };

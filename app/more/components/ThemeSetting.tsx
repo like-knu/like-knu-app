@@ -1,10 +1,11 @@
 import SegmentedSetting from '@/app/more/components/SegmentedSetting';
-import { useTheme } from '@/common/contexts/ThemeContext';
+import { useTheme, useUserTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
 import { themeName, Themes } from '@/constants/theme';
 
 const ThemeSetting = () => {
-  const { userTheme, changeUserTheme, theme: currentTheme } = useTheme();
+  const { theme: currentTheme } = useTheme();
+  const { userTheme, changeUserTheme } = useUserTheme();
 
   return (
     <SegmentedSetting
