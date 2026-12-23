@@ -30,9 +30,10 @@ const NotificationPage = () => {
       { revalidate: false }
     );
   };
-  const { autoOpenUrl, autoOpenAnnouncementId, autoOpenNotificationId } = useLocalSearchParams<{
+  const { autoOpenUrl, autoOpenAnnouncementId, autoOpenTitle, autoOpenNotificationId } = useLocalSearchParams<{
     autoOpenUrl?: string;
     autoOpenAnnouncementId?: string;
+    autoOpenTitle?: string;
     autoOpenNotificationId?: string;
   }>();
   const handledAutoOpenRef = useRef(false);
@@ -71,6 +72,7 @@ const NotificationPage = () => {
       params: {
         url: autoOpenUrl,
         id: autoOpenAnnouncementId ?? '',
+        title: autoOpenTitle ?? '',
         isBookmark: 'false',
         isAd: 'false'
       }
@@ -107,6 +109,8 @@ const NotificationPage = () => {
         params: {
           url: item.notificationUrl,
           id: item.announcementId ?? '',
+          // 키워드 알림의 본문은 공지 제목이다.
+          title: item.type === 'KEYWORD_MATCH' ? item.notificationBody : '',
           isBookmark: 'false',
           isAd: 'false'
         }

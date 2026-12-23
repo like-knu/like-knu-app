@@ -5,9 +5,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 
 const AnnouncementDetailsPage = () => {
-  const { url, id, isBookmark, isAd } = useLocalSearchParams<{
+  const { url, id, title, isBookmark, isAd } = useLocalSearchParams<{
     url: string;
     id: string;
+    title?: string;
     isBookmark: string;
     isAd: string;
   }>();
@@ -23,7 +24,7 @@ const AnnouncementDetailsPage = () => {
 
   return (
     isAdAnnouncement ? <AdPage id={id} />
-      : <WebViewPage title="공지사항" url={url} id={id!} isBookmarked={isBookmarked} />
+      : <WebViewPage title="공지사항" url={url} id={id!} announcementTitle={title} isBookmarked={isBookmarked} />
   );
 };
 

@@ -196,6 +196,8 @@ const Content = () => {
         params: {
           autoOpenUrl: data?.url ?? '',
           autoOpenAnnouncementId: data?.announcementId ?? '',
+          // 키워드 알림의 본문은 공지 제목이다.
+          autoOpenTitle: data?.type === 'KEYWORD_MATCH' ? response.notification.request.content.body ?? '' : '',
           autoOpenNotificationId: data?.notificationId != null ? String(data.notificationId) : ''
         }
       });

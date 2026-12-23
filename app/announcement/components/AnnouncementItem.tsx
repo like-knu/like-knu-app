@@ -6,7 +6,9 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { AnnouncementProps } from '@/types/announcementType';
 import { useIsAnnouncementRead } from '@/utils/announcementStorage';
+import { shareAnnouncement } from '@/utils/share';
 import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -34,9 +36,19 @@ const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps })
       params: {
         url: announcement.announcementUrl,
         id: announcement.announcementId,
+        title: announcement.announcementTitle,
         isBookmark: String(isBookmark),
         isAd: String(announcement.isAd),
       }
+    });
+  };
+
+  const handleLongPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    shareAnnouncement({
+      id: announcement.announcementId,
+      url: announcement.announcementUrl,
+      title: announcement.announcementTitle
     });
   };
 
@@ -47,6 +59,7 @@ const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps })
   return (
     <AnimatedPressable
       onPress={handlePress}
+      onLongPress={announcement.isAd ? undefined : handleLongPress}
       style={[styles.container, { borderBottomColor: colors[theme].gray300 }]}
       animatedViewStyle={{ borderRadius: 12, paddingHorizontal: 20 }}
     >
