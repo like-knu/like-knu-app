@@ -8,7 +8,6 @@ import {
 import LoungeComposer from '@/app/lounge/components/LoungeComposer';
 import NewItemsButton from '@/app/lounge/components/NewItemsButton';
 import PostCard from '@/app/lounge/components/PostCard';
-import ReplyCard from '@/app/lounge/components/ReplyCard';
 import { useReplyBell } from '@/utils/useReplyBell';
 import XMarkIcon from '@/assets/icons/xmark.svg';
 import BackHeader from '@/common/components/BackHeader';
@@ -54,6 +53,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const MAX_POST_LENGTH = 120;
 /** 맨 위로 보는 스크롤 거리 */
 const TOP_THRESHOLD = 16;
+const SCROLL_AFTER_POST_MS = 100;
 
 const CAMPUS_FILTERS: { key: LoungeCampusFilter; label: string }[] = [
   { key: 'all', label: '전체' },
@@ -228,26 +228,21 @@ const LoungePage = () => {
         {/* 처음 보일 때는 두고, 새 답글로 바뀔 때만 움직인다. */}
         <LayoutAnimationConfig skipEntering>
           {latestReply && (
-            <View style={styles.repliesContainer}>
-              <Animated.View
-                key={latestReply.replyId}
-                entering={FadeInDown.duration(300)}
-              >
-                <ReplyCard reply={latestReply} numberOfLines={2} />
+            <Pressable
+              onPress={() => handlePressCard(post)}
+              accessibilityRole="button"
+              accessibilityLabel={`답글 ${post.replies.length}개, 최근 답글 ${latestReply.content}`}
+              style={[styles.replyPreview, { backgroundColor: palette.background }]}
+            >
+              <Animated.View key={latestReply.replyId} entering={FadeInDown.duration(300)} style={styles.flex}>
+                <FontText numberOfLines={1} style={[styles.replyPreviewText, { color: palette.contrast }]}>
+                  {latestReply.content.replace(/\s+/g, ' ')}
+                </FontText>
               </Animated.View>
-              {post.replies.length > 1 && (
-                <Pressable
-                  onPress={() => openPost(post, false)}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  style={styles.allRepliesButton}
-                >
-                  <FontText fontWeight="600" style={[styles.allRepliesText, { color: palette.gray100 }]}>
-                    {`답글 ${post.replies.length}개 모두 보기`}
-                  </FontText>
-                </Pressable>
-              )}
-            </View>
+              <FontText fontWeight="600" style={[styles.replyPreviewCount, { color: palette.gray100 }]}>
+                {`답글 ${post.replies.length}개`}
+              </FontText>
+            </Pressable>
           )}
         </LayoutAnimationConfig>
       </PostCard>
@@ -272,6 +267,8 @@ const LoungePage = () => {
                     if (Platform.OS === 'ios') Haptics.selectionAsync();
                     setSelectedFilter(filter.key);
                     setUnseenPostIds([]);
+                    // 읽던 위치를 지키는 기능이 바뀐 목록에서 다시 아래로 내리지 않게 먼저 끈다.
+                    setIsAtTop(true);
                     scrollToTop(false);
                   }}
                   style={[
@@ -429,8 +426,8 @@ const LoungePage = () => {
           onSubmit={submitPost}
           onSubmitted={async (deviceId) => {
             setAnsweringQuestion(null);
-            // 방금 쓴 글은 맨 위에 있다.
-            scrollToTop(!isReducedMotion);
+            // 방금 쓴 글이 목록에 들어간 뒤에 맨 위로 이동한다.
+            setTimeout(() => scrollToTop(!isReducedMotion), SCROLL_AFTER_POST_MS);
             await mutate();
             revalidateHomePreview();
             offerLoungeReplyPush(deviceId, turnOnReplyNotification).catch(() => {});
@@ -446,6 +443,22 @@ const LoungePage = () => {
 export default LoungePage;
 
 const styles = StyleSheet.create({
+  replyPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    gap: 10,
+    overflow: 'hidden'
+  },
+  replyPreviewText: {
+    fontSize: 13.5,
+    lineHeight: 19
+  },
+  replyPreviewCount: {
+    fontSize: 12
+  },
   root: {
     flex: 1
   },
@@ -516,10 +529,6 @@ const styles = StyleSheet.create({
   questionAction: {
     fontSize: 13
   },
-  repliesContainer: {
-    marginTop: 4,
-    gap: 6
-  },
   emptyState: {
     flex: 1,
     alignItems: 'center',
@@ -544,13 +553,6 @@ const styles = StyleSheet.create({
   },
   answeringBannerText: {
     flex: 1,
-    fontSize: 12
-  },
-  allRepliesButton: {
-    paddingTop: 4,
-    paddingHorizontal: 4
-  },
-  allRepliesText: {
     fontSize: 12
   }
 });

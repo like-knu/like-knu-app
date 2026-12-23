@@ -323,7 +323,6 @@ const LoungePostContent = ({ postId, filter, focus, replyId, notificationId }: L
                         {index > 0 && <View style={[styles.divider, { backgroundColor: palette.gray300 }]} />}
                         <ReplyCard
                           reply={reply}
-                          isPlain
                           backgroundColor={
                             isHighlighted ? withAlpha(accentColor, theme === 'dark' ? 0.24 : 0.12) : palette.container
                           }

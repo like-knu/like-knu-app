@@ -10,27 +10,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 interface ReplyCardProps {
   reply: LoungeReplyItem;
-  /** 기본은 화면 배경색 */
-  backgroundColor?: string;
-  numberOfLines?: number;
-  /** 답글 페이지의 목록처럼 카드 모양 없이 화면 너비에 맞춰 보여준다. */
-  isPlain?: boolean;
-  /** 없으면 더보기 버튼을 보여주지 않는다. */
-  onPressMore?: (reply: LoungeReplyItem) => void;
+  backgroundColor: string;
+  onPressMore: (reply: LoungeReplyItem) => void;
 }
 
-const ReplyCard = ({ reply, backgroundColor, numberOfLines, isPlain = false, onPressMore }: ReplyCardProps) => {
+const ReplyCard = ({ reply, backgroundColor, onPressMore }: ReplyCardProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
 
   return (
-    <View
-      style={[
-        styles.replyCard,
-        { backgroundColor: backgroundColor ?? palette.background },
-        isPlain && styles.plainReply
-      ]}
-    >
+    <View style={[styles.replyCard, { backgroundColor }]}>
       <View style={styles.authorHeaderRow}>
         <View style={styles.authorMetaRow}>
           <CampusBadge campus={reply.campus} />
@@ -53,21 +42,17 @@ const ReplyCard = ({ reply, backgroundColor, numberOfLines, isPlain = false, onP
             {formatLoungeRelativeTime(reply.createdAt)}
           </FontText>
         </View>
-        {onPressMore && (
-          <Pressable
-            hitSlop={10}
-            onPress={() => onPressMore(reply)}
-            accessibilityRole="button"
-            accessibilityLabel="더보기"
-            style={styles.moreButton}
-          >
-            <ThreeDotsIcon width={14} height={14} fill={palette.gray200} />
-          </Pressable>
-        )}
+        <Pressable
+          hitSlop={10}
+          onPress={() => onPressMore(reply)}
+          accessibilityRole="button"
+          accessibilityLabel="더보기"
+          style={styles.moreButton}
+        >
+          <ThreeDotsIcon width={14} height={14} fill={palette.gray200} />
+        </Pressable>
       </View>
-      <FontText style={isPlain ? styles.plainReplyContent : styles.replyContent} numberOfLines={numberOfLines}>
-        {reply.content}
-      </FontText>
+      <FontText style={styles.replyContent}>{reply.content}</FontText>
     </View>
   );
 };
@@ -108,22 +93,12 @@ const styles = StyleSheet.create({
     padding: 4
   },
   replyCard: {
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
     gap: 4
   },
-  plainReply: {
-    borderRadius: 0,
-    paddingVertical: 14,
-    paddingHorizontal: 20
-  },
-  plainReplyContent: {
+  replyContent: {
     fontSize: 15,
     lineHeight: 21
-  },
-  replyContent: {
-    fontSize: 13.5,
-    lineHeight: 19
   }
 });
