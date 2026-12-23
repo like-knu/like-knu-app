@@ -31,6 +31,7 @@ import {
   getLoungeTermsAccepted,
   useBlockedLoungeAuthors
 } from '@/utils/loungeStorage';
+import { showToast as showToastMessage } from '@/utils/toast';
 import { useActionSheet } from '@expo/react-native-action-sheet';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import * as Haptics from 'expo-haptics';
@@ -51,7 +52,6 @@ import {
   TextInputInstance,
   View
 } from 'react-native';
-import Toast from 'react-native-root-toast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSWRConfig } from 'swr';
 
@@ -130,20 +130,7 @@ const LoungePage = () => {
     };
   }, []);
 
-  const showToast = useCallback(
-    (message: string) => {
-      Toast.show(message, {
-        duration: Toast.durations.SHORT,
-        backgroundColor: palette.gray300,
-        textColor: palette.contrast,
-        containerStyle: {
-          borderRadius: 10,
-          marginBottom: 70
-        }
-      });
-    },
-    [palette.contrast, palette.gray300]
-  );
+  const showToast = (message: string) => showToastMessage(message, theme);
 
   const revalidateHomePreview = useCallback(() => {
     if (campus) {
