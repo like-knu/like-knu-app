@@ -80,7 +80,7 @@ export const offerLoungeReplyPush = async (deviceId: string, onAccept: () => voi
   await storeData(REPLY_PUSH_PROMPTED_KEY, 'true');
 
   await new Promise((resolve) => setTimeout(resolve, PROMPT_DELAY_MS));
-  Alert.alert('답글이 달리면 알려드릴까요?', '오른쪽 위 종 버튼으로 언제든 바꿀 수 있어요.', [
+  Alert.alert('답글이 달리면 알려드릴까요?', '오른쪽 위 종 버튼으로 언제든 켜고 끌 수 있어요.', [
     { text: '괜찮아요', style: 'cancel' },
     { text: '알림 받기', onPress: onAccept }
   ]);

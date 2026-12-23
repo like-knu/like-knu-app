@@ -486,7 +486,7 @@ const LoungePage = () => {
                   } else {
                     await deleteLoungeReply(targetId, deviceId);
                   }
-                  showToast('삭제되었어요.');
+                  showToast('삭제했어요.');
                   await mutate();
                   revalidateHomePreview();
                 } catch (err) {
@@ -936,7 +936,7 @@ const LoungePage = () => {
                       아직 올라온 글이 없어요
                     </FontText>
                     <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
-                      {todayQuestion ? '오늘의 질문에 첫 번째로 답해보세요!' : '첫 번째로 한마디를 남겨보세요!'}
+                      {todayQuestion ? '오늘의 질문에 가장 먼저 답해보세요!' : '첫 한마디를 남겨보세요!'}
                     </FontText>
                   </View>
                 )

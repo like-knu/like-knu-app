@@ -55,7 +55,7 @@ const MaintenancePage = () => {
       <HomeBannerAd />
       <View style={styles.content}>
         <CautionIcon width={80} height={80} />
-        <FontText fontWeight="700" style={styles.title}>서비스를 점검 중이에요</FontText>
+        <FontText fontWeight="700" style={styles.title}>서비스 점검 중이에요</FontText>
         <FontText fontWeight="500" style={[styles.description, { color: colors[theme].gray100 }]}>
           잠시 후 다시 시도해 주세요 🙇🏻‍♂️
         </FontText>

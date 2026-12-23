@@ -144,7 +144,7 @@ const KeywordPage = () => {
       await mutateStatus();
       await syncPushState();
     } catch {
-      Alert.alert('오류', '알림 설정 변경에 실패했어요.');
+      Alert.alert('오류', '알림 설정을 변경하지 못했어요.');
       await mutateStatus();
     } finally {
       setToggling(false);
@@ -156,11 +156,11 @@ const KeywordPage = () => {
     if (!normalized) return;
     if (!deviceId) return;
     if (keywords.length >= MAX_KEYWORDS) {
-      Alert.alert('키워드 등록 불가', `키워드는 최대 ${MAX_KEYWORDS}개까지 등록할 수 있어요.`);
+      Alert.alert('키워드를 등록할 수 없어요', `키워드는 최대 ${MAX_KEYWORDS}개까지 등록할 수 있어요.`);
       return;
     }
     if (normalized.length < MIN_KEYWORD_LENGTH || normalized.length > MAX_KEYWORD_LENGTH) {
-      Alert.alert('키워드 등록 불가', `키워드는 ${MIN_KEYWORD_LENGTH}자 이상 ${MAX_KEYWORD_LENGTH}자 이하여야 해요.`);
+      Alert.alert('키워드를 등록할 수 없어요', `키워드는 ${MIN_KEYWORD_LENGTH}자 이상 ${MAX_KEYWORD_LENGTH}자 이하여야 해요.`);
       return;
     }
     if (keywords.some((k) => k.keyword === normalized)) {
@@ -188,7 +188,7 @@ const KeywordPage = () => {
         (current) => current?.filter((k) => k.keyword !== normalized),
         { revalidate: false }
       );
-      const message = e?.response?.data?.message ?? '키워드 추가에 실패했어요.';
+      const message = e?.response?.data?.message ?? '키워드를 추가하지 못했어요.';
       Alert.alert('오류', message);
     });
   };
@@ -206,7 +206,7 @@ const KeywordPage = () => {
         (current) => [...(current ?? []), keyword],
         { revalidate: false }
       );
-      const message = e?.response?.data?.message ?? '키워드 삭제에 실패했어요.';
+      const message = e?.response?.data?.message ?? '키워드를 삭제하지 못했어요.';
       Alert.alert('오류', message);
     });
   };
@@ -248,7 +248,7 @@ const KeywordPage = () => {
               }]}
             >
               <FontText style={[styles.permissionText, { color: colors[theme].contrast }]}>
-                푸시 알림 권한이 꺼져있어요. 알림 내역은 쌓이지만 푸시는 오지 않아요.
+                푸시 알림 권한이 꺼져 있어요. 알림 내역은 쌓이지만 푸시는 오지 않아요.
               </FontText>
               <FontText fontWeight="600" style={[styles.permissionAction, { color: colors[theme].blue }]}>
                 설정 열기 →

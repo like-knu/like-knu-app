@@ -51,7 +51,7 @@ export const getExpoPushToken = async () => {
     }
 
     if (finalStatus !== 'granted') {
-      Alert.alert('푸시 알림이 꺼져있어요!', '설정 앱에서 푸시 알림 권한을 설정해 주세요.', [
+      Alert.alert('푸시 알림이 꺼져 있어요', '설정에서 알림을 허용해 주세요.', [
         {
           text: '취소',
           style: 'cancel'
