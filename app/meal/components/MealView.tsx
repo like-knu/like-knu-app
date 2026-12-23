@@ -12,10 +12,12 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, useWindowDimen
 
 export interface MealViewProps {
   cafeteria: CafeteriaProps,
-  isActive: boolean
+  isActive: boolean,
+  /** 화면에 보이는 식당의 날짜를 알린다. 오늘이면 0 */
+  onDateChange: (dateIndex: number) => void
 }
 
-const MealView = ({ cafeteria, isActive }: MealViewProps) => {
+const MealView = ({ cafeteria, isActive, onDateChange }: MealViewProps) => {
   const { theme } = useTheme();
   const tabBarInset = useTabBarInset();
   const { width } = useWindowDimensions();
@@ -33,6 +35,10 @@ const MealView = ({ cafeteria, isActive }: MealViewProps) => {
       setShouldFetch(true);
     }
   }, [isActive]);
+
+  useEffect(() => {
+    if (isActive) onDateChange(dateIndex);
+  }, [isActive, dateIndex, onDateChange]);
 
   useEffect(() => {
     setMeals(data ? data[dateIndex].meals : []);
