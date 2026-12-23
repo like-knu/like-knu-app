@@ -1,17 +1,23 @@
+import BentoEmoji from '@/assets/emojis/bento.svg';
+import CalendarEmoji from '@/assets/emojis/calendar.svg';
+import SchoolEmoji from '@/assets/emojis/school.svg';
+import SpeechEmoji from '@/assets/emojis/speech.svg';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
+import MapIcon from '@/assets/icons/blue-map.svg';
 import BackHeader from '@/common/components/BackHeader';
-import Emoji, { EmojiName } from '@/common/components/Emoji';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { Href, useRouter } from 'expo-router';
+import { ComponentType } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SvgProps } from 'react-native-svg';
 
 interface NewFeature {
-  emoji: EmojiName;
+  Icon: ComponentType<SvgProps>;
   title: string;
   description: string;
   href: Href;
@@ -20,25 +26,31 @@ interface NewFeature {
 /** 새 버전을 낼 때 그 버전의 기능으로 바꾼다. 한 화면에 들어오도록 4~5개까지만 둔다. */
 const NEW_FEATURES: NewFeature[] = [
   {
-    emoji: 'speech',
+    Icon: SpeechEmoji,
     title: '캠퍼스 라운지',
     description: '익명으로 편하게 이야기를 나눠요',
     href: '/lounge'
   },
   {
-    emoji: 'bento',
+    Icon: MapIcon,
+    title: '캠퍼스 맵',
+    description: '건물, 학과, 편의시설을 지도에서 찾아요',
+    href: '/campus-map'
+  },
+  {
+    Icon: BentoEmoji,
     title: '식당메뉴 알림',
     description: '점심·저녁 시간 전에 메뉴를 알려드려요',
     href: '/meal-alarm'
   },
   {
-    emoji: 'calendar',
+    Icon: CalendarEmoji,
     title: '학사일정 알림',
     description: '수강신청 같은 중요한 일정을 알려드려요',
     href: '/schedule-alarm'
   },
   {
-    emoji: 'school',
+    Icon: SchoolEmoji,
     title: '학교 사이트 바로가기',
     description: '포털, LMS, 수강신청 사이트를 모았어요',
     href: '/websites'
@@ -71,7 +83,7 @@ const WhatsNewPage = () => {
               { backgroundColor: pressed ? palette.press : palette.background }
             ]}
           >
-            <Emoji name={feature.emoji} size={32} />
+            <feature.Icon width={32} height={32} />
             <View style={styles.text}>
               <FontText fontWeight="700" style={styles.title}>{feature.title}</FontText>
               <FontText style={[styles.description, { color: palette.gray100 }]}>{feature.description}</FontText>

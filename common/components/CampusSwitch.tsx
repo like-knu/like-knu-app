@@ -28,7 +28,7 @@ const CampusSwitch = ({ handleSelectCampus, containAll, campus }: CampusSwitchPr
       accessibilityLabel={campus ? `캠퍼스 변경, 현재 ${campusName[campus].name}` : '캠퍼스 변경'}
       onPress={() => {
         showActionSheetWithOptions({
-          title: '캠퍼스를 선택하세요',
+          title: '캠퍼스를 선택해 주세요',
           options: Object.values(Campuses).map(campus => campusName[campus].name)
             .concat(containAll ? ['전체'] : [])
             .concat(['닫기']),
