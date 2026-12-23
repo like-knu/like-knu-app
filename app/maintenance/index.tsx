@@ -10,6 +10,9 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
 
+/** 서버가 바로 응답해도 버튼을 연달아 누를 수 없도록 확인 중 상태를 유지하는 최소 시간 */
+const MIN_CHECK_MS = 1_500;
+
 const MaintenancePage = () => {
   const { theme } = useTheme();
   const router = useRouter();
@@ -20,10 +23,16 @@ const MaintenancePage = () => {
     if (isCheckingRef.current) return null;
     isCheckingRef.current = true;
     setIsChecking(true);
+    const startedAt = Date.now();
     const status = await checkServerStatus();
+    if (status === 'ok') {
+      router.replace('/');
+    } else {
+      const remaining = MIN_CHECK_MS - (Date.now() - startedAt);
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, remaining)));
+    }
     isCheckingRef.current = false;
     setIsChecking(false);
-    if (status === 'ok') router.replace('/');
     return status;
   }, [router]);
 
