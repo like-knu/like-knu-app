@@ -5,7 +5,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { AnnouncementProps } from '@/types/announcementType';
-import { getCurrentDate } from '@/utils/date';
+import { useIsAnnouncementRead } from '@/utils/announcementStorage';
 import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -14,7 +14,7 @@ import { StyleSheet, View } from 'react-native';
 const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps }) => {
   const { theme } = useTheme();
   const router = useRouter();
-  const isToday = announcement.announcementDate === getCurrentDate();
+  const isRead = useIsAnnouncementRead(announcement.announcementId);
   const [isBookmark, setIsBookmark] = useState<boolean>(false);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps })
       animatedViewStyle={{ borderRadius: 12, paddingHorizontal: 20 }}
     >
       <View style={{ flex: 8 }}>
-        <FontText fontWeight="500" style={[styles.body, { color: colors[theme].contrast }]}>
+        <FontText fontWeight="500" style={[styles.body, { color: isRead ? colors[theme].gray100 : colors[theme].contrast }]}>
           {announcement.announcementTitle}
         </FontText>
         <View style={styles.additionalContainer}>
@@ -65,7 +65,7 @@ const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps })
               <FontText style={[{ color: colors[theme].gray100 }, styles.additional]}>
                 {announcement.announcementTag + ' | ' + announcement.announcementDate}
               </FontText>
-              {isToday && <DotIcon fill={colors[theme].red} width={14} height={14} />}
+              {!isRead && <DotIcon fill={colors[theme].red} width={14} height={14} />}
             </>
           }
         </View>

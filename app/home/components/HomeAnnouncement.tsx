@@ -13,7 +13,7 @@ const HomeAnnouncement = () => {
   const renderItem = ({ item }: { item: HomeAnnouncementProps }) => (
     <Pressable onPress={() => router.push({
       pathname: '/announcement/details',
-      params: { url: item.announcementUrl }
+      params: { url: item.announcementUrl, id: item.announcementId }
     })}>
       <FontText style={styles.content} numberOfLines={1}>
         {item.announcementTitle}

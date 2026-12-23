@@ -1,6 +1,8 @@
 import AdPage from '@/app/announcement/components/AdPage';
 import WebViewPage from '@/app/announcement/components/WebViewPage';
+import { useMarkAnnouncementAsRead } from '@/utils/announcementStorage';
 import { useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 
 const AnnouncementDetailsPage = () => {
   const { url, id, isBookmark, isAd } = useLocalSearchParams<{
@@ -11,6 +13,13 @@ const AnnouncementDetailsPage = () => {
   }>();
   const isBookmarked = isBookmark === 'true';
   const isAdAnnouncement = isAd === 'true';
+  const markAsRead = useMarkAnnouncementAsRead();
+
+  useEffect(() => {
+    if (id && !isAdAnnouncement) {
+      markAsRead(id);
+    }
+  }, [id, isAdAnnouncement]);
 
   return (
     isAdAnnouncement ? <AdPage id={id} />

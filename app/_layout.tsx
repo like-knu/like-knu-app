@@ -174,6 +174,7 @@ const Content = () => {
 
       const data = response.notification.request.content.data as {
         url?: string;
+        announcementId?: string;
         notificationId?: string | number;
         type?: string;
         cafeteriaId?: string;
@@ -194,6 +195,7 @@ const Content = () => {
         pathname: '/notification',
         params: {
           autoOpenUrl: data?.url ?? '',
+          autoOpenAnnouncementId: data?.announcementId ?? '',
           autoOpenNotificationId: data?.notificationId != null ? String(data.notificationId) : ''
         }
       });

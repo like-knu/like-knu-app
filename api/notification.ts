@@ -11,6 +11,8 @@ export interface NotificationItem {
   notificationBody: string;
   notificationDate: string;
   notificationUrl: string;
+  /** 공지 ID를 저장하기 전에 받은 알림에는 없다. */
+  announcementId?: string | null;
   read: boolean;
 }
 

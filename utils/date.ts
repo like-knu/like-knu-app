@@ -1,12 +1,6 @@
 import { OperatingStatus } from '@/constants/meal';
 import { OperatingType } from '@/types/mealTypes';
 
-export const getCurrentDate = () => {
-  return new Date().toISOString()
-    .split('T')[0]
-    .replace(/-/g, '.');
-};
-
 export const determineTimeStatus = (timeRange: string): OperatingType => {
   const currentDate = new Date();
   const [startTime, endTime] = timeRange.split(' ~ ');

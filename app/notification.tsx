@@ -30,8 +30,9 @@ const NotificationPage = () => {
       { revalidate: false }
     );
   };
-  const { autoOpenUrl, autoOpenNotificationId } = useLocalSearchParams<{
+  const { autoOpenUrl, autoOpenAnnouncementId, autoOpenNotificationId } = useLocalSearchParams<{
     autoOpenUrl?: string;
+    autoOpenAnnouncementId?: string;
     autoOpenNotificationId?: string;
   }>();
   const handledAutoOpenRef = useRef(false);
@@ -69,7 +70,7 @@ const NotificationPage = () => {
       pathname: '/announcement/details',
       params: {
         url: autoOpenUrl,
-        id: '',
+        id: autoOpenAnnouncementId ?? '',
         isBookmark: 'false',
         isAd: 'false'
       }
@@ -105,7 +106,7 @@ const NotificationPage = () => {
         pathname: '/announcement/details',
         params: {
           url: item.notificationUrl,
-          id: '',
+          id: item.announcementId ?? '',
           isBookmark: 'false',
           isAd: 'false'
         }
