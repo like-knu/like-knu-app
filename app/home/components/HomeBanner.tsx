@@ -157,6 +157,8 @@ const BannerCard = ({ banner, onDismiss }: BannerCardProps) => {
   const onPress = () => {
     if (banner.linkPath) {
       router.push(banner.linkPath as never);
+      // 이미 확인한 배너는 다시 보여주지 않는다.
+      onDismiss();
     }
   };
 

@@ -5,6 +5,7 @@ import SettingSection from '@/app/more/components/SettingSection';
 import ThemeSetting from '@/app/more/components/ThemeSetting';
 import BookmarkIcon from '@/assets/icons/bookmark-fill.svg';
 import ChatIcon from '@/assets/icons/chat-fill.svg';
+import StarIcon from '@/assets/icons/star.svg';
 import PageLayout from '@/common/components/PageLayout';
 import TabHeader from '@/common/components/TabHeader';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -39,7 +40,12 @@ const More = () => {
         <SettingSection title="화면 테마">
           <ThemeSetting />
         </SettingSection>
-        <SettingSection title="공지사항 · 문의">
+        <SettingSection title="소식 · 문의">
+          <SettingRow
+            icon={StarIcon}
+            label="새로운 기능"
+            onPress={() => router.push('/whats-new')}
+          />
           <SettingRow
             icon={BookmarkIcon}
             label="북마크한 공지사항"

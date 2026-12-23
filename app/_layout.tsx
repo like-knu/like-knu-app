@@ -305,6 +305,7 @@ const Content = () => {
           <Stack.Screen name="univ-club/index" />
           <Stack.Screen name="univ-club/details" />
           <Stack.Screen name="websites/index" />
+          <Stack.Screen name="whats-new/index" />
           <Stack.Screen name="wiki/index" />
         </Stack.Protected>
         <Stack.Protected guard={!hasCampus} redirectTo="/">
