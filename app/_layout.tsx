@@ -17,6 +17,7 @@ import * as Notifications from 'expo-notifications';
 import { Observe, ObserveRoot, useObserve } from 'expo-observe';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import * as Updates from 'expo-updates';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -279,6 +280,7 @@ const Content = () => {
 
   return (
     <View style={{ flex: 1 }} onLayout={onLayoutContent}>
+      <StatusBar style="auto" />
       <Stack screenOptions={{
         headerShown: false,
         contentStyle: {

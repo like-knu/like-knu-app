@@ -1,63 +1,57 @@
-import { themeName, Themes } from '@/constants/theme';
-import { ThemeType, UserThemeType } from '@/types/common';
+import { Themes } from '@/constants/theme';
+import { ThemeType } from '@/types/common';
 import { getData, storeData } from '@/utils/storage';
-import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { createContext, PropsWithChildren, useCallback, useContext, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Appearance, useColorScheme } from 'react-native';
 
-export interface ThemeContextProviderProps {
+interface ThemeContextValue {
   theme: ThemeType;
-  setTheme: (arg1: ThemeType) => void;
-  userTheme: Themes;
-  changeUserTheme: (arg1: Themes) => void;
 }
 
-const ThemeContext = createContext<ThemeContextProviderProps | null>(null);
+interface UserThemeContextValue {
+  userTheme: Themes;
+  changeUserTheme: (newTheme: Themes) => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+// 거의 모든 컴포넌트가 theme을 구독하므로, 설정값만 바뀔 때 전체가 다시 그려지지 않도록 나눈다.
+const UserThemeContext = createContext<UserThemeContextValue | null>(null);
+
+const isValidUserTheme = (value: unknown): value is Themes => {
+  return Object.values(Themes).includes(value as Themes);
+};
 
 const ThemeContextProvider = ({ children }: PropsWithChildren) => {
-  const systemTheme = useColorScheme();
-  const [theme, setTheme] = useState<ThemeType>('light');
-  const [userTheme, setUserTheme] = useState<Themes>(Themes.LIGHT);
+  const [userTheme, setUserTheme] = useState<Themes>(Themes.AUTO);
+  // 앱에서 고른 테마도 Appearance에 반영하므로 useColorScheme이 최종 테마를 돌려준다.
+  // 전체 화면을 다시 그리는 동안 터치 반응이 늦어지지 않도록, 선택 표시를 먼저 반영하고 테마는 이어서 적용한다.
+  const theme = useDeferredValue(useColorScheme() ?? 'light');
+
+  const applyUserTheme = useCallback((newTheme: Themes) => {
+    setUserTheme(newTheme);
+    Appearance.setColorScheme(newTheme);
+  }, []);
+
+  const changeUserTheme = useCallback((newTheme: Themes) => {
+    storeData('theme', newTheme);
+    applyUserTheme(newTheme);
+  }, [applyUserTheme]);
 
   useEffect(() => {
-    const loadTheme = async () => {
-      const storedTheme = await getData('theme');
-      if (!storedTheme) {
-        storeData('theme', Themes.AUTO);
-        setUserTheme(Themes.AUTO);
-      } else {
-        setUserTheme(storedTheme as Themes);
-      }
+    getData('theme').then((storedTheme) => {
+      applyUserTheme(isValidUserTheme(storedTheme) ? storedTheme : Themes.AUTO);
+    });
+  }, [applyUserTheme]);
 
-      if (storedTheme === Themes.AUTO || !storedTheme) {
-        setTheme(systemTheme ?? 'light');
-      } else {
-        setTheme((storedTheme as ThemeType) ?? 'light');
-      }
-    };
-
-    loadTheme();
-  }, [systemTheme]);
-
-  const isUserTheme = (value: any): value is UserThemeType => {
-    return Object.keys(themeName).includes(value);
-  };
-
-  const changeUserTheme = (newTheme: Themes) => {
-    storeData('theme', newTheme);
-    setUserTheme(newTheme);
-    if (newTheme === Themes.AUTO) {
-      setTheme(systemTheme ?? 'light');
-    } else {
-      setTheme(newTheme);
-    }
-  };
-
-  const contextValue = { theme, setTheme, userTheme, changeUserTheme };
+  const themeValue = useMemo(() => ({ theme }), [theme]);
+  const userThemeValue = useMemo(() => ({ userTheme, changeUserTheme }), [userTheme, changeUserTheme]);
 
   return (
-    <ThemeContext.Provider value={contextValue}>
-      {children}
-    </ThemeContext.Provider>
+    <UserThemeContext.Provider value={userThemeValue}>
+      <ThemeContext.Provider value={themeValue}>
+        {children}
+      </ThemeContext.Provider>
+    </UserThemeContext.Provider>
   );
 };
 
@@ -67,6 +61,14 @@ export const useTheme = () => {
     throw new Error('no theme context');
   }
   return themeContext;
+};
+
+export const useUserTheme = () => {
+  const userThemeContext = useContext(UserThemeContext);
+  if (!userThemeContext) {
+    throw new Error('no user theme context');
+  }
+  return userThemeContext;
 };
 
 export default ThemeContextProvider;

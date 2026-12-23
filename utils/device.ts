@@ -1,7 +1,6 @@
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useDeviceIdContext } from '@/common/contexts/DeviceIdContext';
 import { useFavoriteCafeteria } from '@/common/contexts/FavoriteContext';
-import { useTheme } from '@/common/contexts/ThemeContext';
 import { campusName } from '@/constants/campus';
 import { UserThemeType } from '@/types/common';
 import http from '@/utils/http';
@@ -11,7 +10,7 @@ import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import * as StoreReview from 'expo-store-review';
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 
 export interface DeviceRegistrationProps {
   deviceId: string;
@@ -45,7 +44,6 @@ const countLaunch = async () => {
 const useInitializeDevice = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<any>(null);
-  const { theme } = useTheme();
   const { campus } = useCampus();
   const { deviceId } = useDeviceId();
   const { favoriteCafeteria } = useFavoriteCafeteria();
@@ -81,7 +79,7 @@ const useInitializeDevice = () => {
           await storeData('deviceId', deviceId);
         }
 
-        // 테마나 캠퍼스를 바꿔 다시 등록할 때는 세지 않는다.
+        // 캠퍼스 등을 바꿔 다시 등록할 때는 세지 않는다.
         if (!hasCountedLaunchRef.current) {
           hasCountedLaunchRef.current = true;
           await countLaunch();
@@ -93,7 +91,8 @@ const useInitializeDevice = () => {
           modelName: modelName,
           osVersion: osVersion,
           appVersion: `${applicationVersion} (${buildVersion})`,
-          themeColor: theme,
+          // 테마를 바꿀 때마다 다시 등록하지 않도록, 등록하는 시점의 값만 읽어 보낸다.
+          themeColor: Appearance.getColorScheme() ?? 'light',
           campus: campusName[campus].value,
           favoriteCafeteria: favoriteCafeteria
         });
@@ -109,7 +108,7 @@ const useInitializeDevice = () => {
     return () => {
       cancelled = true;
     };
-  }, [deviceId, theme, campus, favoriteCafeteria]);
+  }, [deviceId, campus, favoriteCafeteria]);
 
   return { isLoading, error }
 };

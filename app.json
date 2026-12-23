@@ -41,7 +41,12 @@
     },
     "plugins": [
       "expo-font",
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "adaptiveColors": false
+        }
+      ],
       "expo-web-browser",
       "expo-image",
       "@react-native-firebase/app",

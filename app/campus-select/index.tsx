@@ -8,7 +8,6 @@ import FontText from '@/common/text/FontText';
 import { Campuses, campusName } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
 import * as Haptics from 'expo-haptics';
-import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -55,7 +54,6 @@ const CampusSelectPage = () => {
 
   return (
     <PageLayout edges={['top', 'bottom']} style={{ backgroundColor: palette.background }}>
-      <StatusBar style={theme === 'light' ? 'dark' : 'light'} />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
