@@ -4,6 +4,8 @@ import { Campuses } from '@/constants/campus';
 import { Place } from '@/types/campusMapTypes';
 import { NaverMapView, NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const CAMPUS_CAMERA = {
   [Campuses.SINGWAN]: { latitude: 36.469096, longitude: 127.140598, zoom: 15 },
@@ -20,6 +22,7 @@ interface CampusMapViewProps {
 }
 
 const CampusMapView = ({ campus, places, filter, selectedPlace, onSelectPlace }: CampusMapViewProps) => {
+  const { bottom } = useSafeAreaInsets();
   const mapRef = useRef<NaverMapViewRef>(null);
   const mountedRef = useRef(false);
 
@@ -52,6 +55,8 @@ const CampusMapView = ({ campus, places, filter, selectedPlace, onSelectPlace }:
       initialCamera={CAMPUS_CAMERA[campus]}
       minZoom={13}
       isShowZoomControls={false}
+      // Android에서는 지도가 내비게이션 바 뒤까지 그려져 네이버 로고와 축척이 가려진다.
+      mapPadding={Platform.OS === 'android' ? { bottom } : undefined}
       onTapMap={() => onSelectPlace(null)}
     >
       {places.map(place => (
