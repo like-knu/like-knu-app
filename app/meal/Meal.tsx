@@ -13,7 +13,6 @@ import TabTitle from '@/common/components/TabTitle';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useFavoriteCafeteria } from '@/common/contexts/FavoriteContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
-import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { CafeteriaProps } from '@/types/mealTypes';
 import { sortPinElementTop } from '@/utils/data';
@@ -32,7 +31,6 @@ const Meal = () => {
   const { width: screenWidth } = useWindowDimensions();
   const carouselRef = React.useRef<CarouselRef>(null);
   const [carouselHeight, setCarouselHeight] = useState<number>(0);
-  const [activeDateIndex, setActiveDateIndex] = useState<number>(0);
   const [reporting, setReporting] = useState<{ cafeteria: CafeteriaProps; dateIndex: number } | null>(null);
   const router = useRouter();
   const { data: mealAlarm } = useMealAlarm();
@@ -68,21 +66,23 @@ const Meal = () => {
     }
   }, [targetCafeteriaId, targetAt, cafeteriaList, carouselHeight]);
 
-  const openReport = () => {
+  const openAlarm = () => {
     const cafeteria = cafeteriaList[activeIndex];
-    if (cafeteria) setReporting({ cafeteria, dateIndex: activeDateIndex });
+    router.push({ pathname: '/meal-alarm', params: cafeteria && { cafeteriaId: cafeteria.cafeteriaId } });
   };
 
   return (
     <PageLayout edges={['top']}>
       <TabHeader>
         <TabTitle title="식당메뉴" />
+        {/* 알림은 식당 한 곳만 받을 수 있어, 식당마다 켜는 것으로 보이지 않게 식당 선택 줄과 떨어뜨린다. */}
         <AnimatedPressable
           style={{ padding: 8 }}
-          animatedViewStyle={{ borderRadius: 8 }}
-          onPress={openReport}
+          animatedViewStyle={{ borderRadius: 8, marginRight: -8 }}
+          onPress={openAlarm}
+          accessibilityLabel={`식당메뉴 알림 설정, ${isAlarmOn ? '켜짐' : '꺼짐'}`}
         >
-          <FontText fontWeight="500" style={{ color: colors[theme].gray100 }}>제보하기</FontText>
+          <BellIcon width={22} height={22} fill={isAlarmOn ? colors[theme].blue : colors[theme].gray200} />
         </AnimatedPressable>
       </TabHeader>
       <MealBannerAd />
@@ -94,13 +94,6 @@ const Meal = () => {
               activeIndex={activeIndex}
               handleOnPress={changeCafeteria}
             />
-            <AnimatedPressable style={{ padding: 4 }} animatedViewStyle={{ borderRadius: 8 }}
-                               onPress={() => router.push({
-                                 pathname: '/meal-alarm',
-                                 params: { cafeteriaId: cafeteriaList[activeIndex].cafeteriaId }
-                               })}>
-              <BellIcon width={24} height={24} fill={isAlarmOn ? colors[theme].blue : colors[theme].gray200} />
-            </AnimatedPressable>
             <AnimatedPressable style={{ padding: 4 }} animatedViewStyle={{ borderRadius: 8 }}
                                onPress={() => changeFavoriteCafeteria(cafeteriaList[activeIndex].cafeteriaId)}>
               <PinAngleIcon width={26} height={26}
@@ -120,7 +113,7 @@ const Meal = () => {
             renderItem={({ item: cafeteria, index }) =>
               <View key={cafeteria.cafeteriaId} style={styles.page}>
                 <MealView cafeteria={cafeteria} isActive={index === activeIndex}
-                          onDateChange={setActiveDateIndex} />
+                          onReport={dateIndex => setReporting({ cafeteria, dateIndex })} />
               </View>
             }
           />
