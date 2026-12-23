@@ -280,7 +280,7 @@ const Content = () => {
       <Stack screenOptions={{
         headerShown: false,
         contentStyle: {
-          backgroundColor: colors[theme][pathname === '/' || pathname === '/campus-select' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container']
+          backgroundColor: colors[theme][pathname === '/' || pathname === '/campus-select' || pathname === '/features' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container']
         }
       }}>
         <Stack.Protected guard={hasCampus} redirectTo="/campus-select">
@@ -294,6 +294,7 @@ const Content = () => {
           <Stack.Screen name="calendar/search" />
           <Stack.Screen name="campus-map/index" />
           <Stack.Screen name="emoji-license/index" />
+          <Stack.Screen name="features/index" />
           <Stack.Screen name="keyword/index" />
           <Stack.Screen name="library/index" />
           <Stack.Screen name="lounge/index" />

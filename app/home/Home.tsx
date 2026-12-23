@@ -5,10 +5,7 @@ import HomeCalendar from '@/app/home/components/HomeCalendar';
 import HomeHeader from '@/app/home/components/HomeHeader';
 import HomeLounge from '@/app/home/components/HomeLounge';
 import HomeMeal from '@/app/home/components/HomeMeal';
-import HomeOpenChat from '@/app/home/components/HomeOpenChat';
-import HomeRestaurantMap from '@/app/home/components/HomeRestaurantMap';
-import HomeUnivClub from '@/app/home/components/HomeUnivClub';
-import HomeWebsites from '@/app/home/components/HomeWebsites';
+import HomeShortcuts from '@/app/home/components/HomeShortcuts';
 import HomeNativeAdCard from '@/common/ads/HomeNativeAdCard';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -75,14 +72,7 @@ const Home = () => {
         showsVerticalScrollIndicator={false}
       >
         <HomeBanner />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <HomeOpenChat />
-          {/*<HomeWiki />*/}
-          <HomeUnivClub />
-          {/*<HomeCampusMap />*/}
-          <HomeRestaurantMap />
-          <HomeWebsites />
-        </View>
+        <HomeShortcuts />
         <HomeLounge />
         <HomeAnnouncement />
         <HomeNativeAdCard />
