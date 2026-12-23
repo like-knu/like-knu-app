@@ -293,7 +293,6 @@ const Content = () => {
           <Stack.Screen name="calendar/index" />
           <Stack.Screen name="calendar/search" />
           <Stack.Screen name="campus-map/index" />
-          <Stack.Screen name="campus-map/details" />
           <Stack.Screen name="emoji-license/index" />
           <Stack.Screen name="keyword/index" />
           <Stack.Screen name="library/index" />

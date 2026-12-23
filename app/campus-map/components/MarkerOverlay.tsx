@@ -1,41 +1,39 @@
 import MarkerIcon from '@/app/campus-map/components/MarkerIcon';
-import { Campuses } from '@/constants/campus';
 import colors from '@/constants/colors';
-import { PlaceTypes } from '@/types/campusMapTypes';
+import { Place, PlaceTypes } from '@/types/campusMapTypes';
 import { NaverMapMarkerOverlay } from '@mj-studio/react-native-naver-map';
 
-export interface MarkerOverlayProps {
-  id: number;
-  latitude: number;
-  longitude: number;
-  name: string;
-  selectedCampus: Campuses;
-  type: PlaceTypes;
-  selectedMarkerId?: number | null;
-  handleMarkerPress: (id: number) => void;
+interface MarkerOverlayProps {
+  place: Place;
+  icon: PlaceTypes;
+  selected: boolean;
+  onPress: (place: Place) => void;
 }
 
-const MarkerOverlay = (props: MarkerOverlayProps) => {
+const MarkerOverlay = ({ place, icon, selected, onPress }: MarkerOverlayProps) => {
+  const size = selected ? 48 : 36;
+
   return (
     <NaverMapMarkerOverlay
-      isHidden={props.selectedMarkerId !== null && props.selectedMarkerId !== props.id}
-      latitude={props.latitude}
-      longitude={props.longitude}
-      width={48}
-      height={48}
+      latitude={place.latitude}
+      longitude={place.longitude}
+      width={size}
+      height={size}
       minZoom={14}
-      onTap={() => {
-        props.handleMarkerPress(props.id);
-      }}
+      zIndex={selected ? 1 : 0}
+      isHideCollidedSymbols
+      isHideCollidedCaptions={selected}
+      onTap={() => onPress(place)}
       caption={{
-        text: props.name,
+        text: place.name,
+        textSize: selected ? 15 : 12,
         color: colors.light.contrast,
-        minZoom: 15,
+        minZoom: selected ? 14 : 16,
         offset: -1,
         haloColor: colors.light.container
       }}
     >
-      <MarkerIcon campus={props.selectedCampus} type={props.type} />
+      <MarkerIcon campus={place.campus} type={icon} size={size} />
     </NaverMapMarkerOverlay>
   );
 };

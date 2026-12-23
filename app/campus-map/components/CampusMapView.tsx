@@ -1,129 +1,66 @@
 import MarkerOverlay from '@/app/campus-map/components/MarkerOverlay';
+import { PLACE_FILTERS, PlaceFilter } from '@/constants/placeFilters';
 import { Campuses } from '@/constants/campus';
-import { campusMapMockData } from '@/constants/campusMapMockData';
-import { Place, PlaceTypes } from '@/types/campusMapTypes';
+import { Place } from '@/types/campusMapTypes';
 import { NaverMapView, NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { useEffect, useRef } from 'react';
 
+const CAMPUS_CAMERA = {
+  [Campuses.SINGWAN]: { latitude: 36.469096, longitude: 127.140598, zoom: 15 },
+  [Campuses.CHEONAN]: { latitude: 36.8511, longitude: 127.1508, zoom: 15.8 },
+  [Campuses.YESAN]: { latitude: 36.6693, longitude: 126.8612, zoom: 15 }
+};
+
 interface CampusMapViewProps {
+  campus: Campuses;
   places: Place[];
-  selectedCampus: Campuses;
-  filter: PlaceTypes | null;
-  selectedMarkerId: number | null;
-  handleTapMarker: (value: (((prevState: (number | null)) => (number | null)) | number | null)) => void;
+  filter: PlaceFilter | null;
+  selectedPlace: Place | null;
+  onSelectPlace: (place: Place | null) => void;
 }
 
-const CampusMapView = ({ places, selectedCampus, selectedMarkerId, handleTapMarker, filter }: CampusMapViewProps) => {
-  const naverMapRef = useRef<NaverMapViewRef>(null);
+const CampusMapView = ({ campus, places, filter, selectedPlace, onSelectPlace }: CampusMapViewProps) => {
+  const mapRef = useRef<NaverMapViewRef>(null);
+  const mountedRef = useRef(false);
 
   useEffect(() => {
-    animateCameraBounds(places);
-  }, [places]);
-
-  useEffect(() => {
-    animateCameraCenterCoordinate();
-  }, [selectedCampus]);
-
-  useEffect(() => {
-    if (selectedMarkerId) {
-      naverMapRef.current?.animateCameraTo({
-        latitude: campusMapMockData.find(value => value.id === selectedMarkerId)!.latitude,
-        longitude: campusMapMockData.find(value => value.id === selectedMarkerId)!.longitude,
-        zoom: 17,
-        pivot: {
-          x: 0.5,
-          y: 0.3
-        }
-      });
+    // 처음 위치는 initialCamera가 잡는다.
+    if (!mountedRef.current) {
+      mountedRef.current = true;
       return;
     }
-
-    !filter ? animateCameraCenterCoordinate() : animateCameraBounds(places);
-  }, [selectedMarkerId]);
+    if (!selectedPlace) {
+      mapRef.current?.animateCameraTo(CAMPUS_CAMERA[campus]);
+    }
+  }, [campus, filter]);
 
   useEffect(() => {
-    animateCameraBounds(places);
-
-    if (!selectedMarkerId && !filter) {
-      animateCameraCenterCoordinate();
-    }
-  }, [places]);
-
-  const getCampusCenterCoordinateAndZoom = (campus: Campuses) => {
-    switch (campus) {
-      case Campuses.SINGWAN:
-        return { latitude: 36.469096, longitude: 127.140598, zoom: 15.5 };
-      case Campuses.CHEONAN:
-        return { latitude: 36.8506431, longitude: 127.150501, zoom: 16 };
-      case Campuses.YESAN:
-        return { latitude: 36.670987, longitude: 126.859612, zoom: 16 };
-    }
-  };
-
-  const getBounds = (places: Place[]) => {
-    const latitudes = places.map(place => place.latitude);
-    const longitudes = places.map(place => place.longitude);
-
-    const margin = 0.001;
-    const minLatitude = Math.min(...latitudes) - margin;
-    const maxLatitude = Math.max(...latitudes) + margin;
-    const minLongitude = Math.min(...longitudes) - margin;
-    const maxLongitude = Math.max(...longitudes) + margin;
-
-    return {
-      minLatitude,
-      maxLatitude,
-      minLongitude,
-      maxLongitude
-    };
-  };
-
-  const animateCameraCenterCoordinate = () => {
-    const { latitude, longitude, zoom } = getCampusCenterCoordinateAndZoom(selectedCampus);
-    naverMapRef.current?.animateCameraTo({
-      latitude: latitude,
-      longitude: longitude,
-      zoom: zoom,
-      easing: 'Fly'
+    if (!selectedPlace) return;
+    // 아래쪽 카드에 가리지 않게 화면 위쪽에 맞춘다.
+    mapRef.current?.animateCameraTo({
+      latitude: selectedPlace.latitude,
+      longitude: selectedPlace.longitude,
+      zoom: 17,
+      pivot: { x: 0.5, y: 0.3 }
     });
-  };
-
-  const animateCameraBounds = (places: Place[]) => {
-    const { maxLatitude, maxLongitude, minLatitude, minLongitude } = getBounds(places);
-    naverMapRef.current?.animateCameraWithTwoCoords({
-      coord1: {
-        latitude: maxLatitude,
-        longitude: maxLongitude
-      },
-      coord2: {
-        latitude: minLatitude,
-        longitude: minLongitude
-      }
-    });
-  };
+  }, [selectedPlace]);
 
   return (
     <NaverMapView
+      ref={mapRef}
       style={{ flex: 1 }}
-      ref={naverMapRef}
-      initialCamera={getCampusCenterCoordinateAndZoom(selectedCampus)}
+      initialCamera={CAMPUS_CAMERA[campus]}
+      minZoom={13}
       isShowZoomControls={false}
-      minZoom={14}
-      onTapMap={() => handleTapMarker(null)}
+      onTapMap={() => onSelectPlace(null)}
     >
-      {places.map((data, index) => (
+      {places.map(place => (
         <MarkerOverlay
-          key={data.id}
-          id={data.id}
-          latitude={data.latitude}
-          longitude={data.longitude}
-          name={data.name}
-          selectedCampus={selectedCampus}
-          type={data.type}
-          selectedMarkerId={selectedMarkerId}
-          handleMarkerPress={
-            (id) => selectedMarkerId === id ? handleTapMarker(null) : handleTapMarker(id)
-          }
+          key={`${place.id}-${filter}`}
+          place={place}
+          icon={filter ? PLACE_FILTERS[filter].icon : place.type}
+          selected={place.id === selectedPlace?.id}
+          onPress={onSelectPlace}
         />
       ))}
     </NaverMapView>
