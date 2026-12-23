@@ -12,6 +12,7 @@ import colors from '@/constants/colors';
 import { useDeviceId } from '@/utils/device';
 import { registerForPushNotificationsAsync } from '@/utils/pushNotifications';
 import { getData, storeData } from '@/utils/storage';
+import { extractErrorMessage } from '@/utils/error';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -188,7 +189,7 @@ const KeywordPage = () => {
         (current) => current?.filter((k) => k.keyword !== normalized),
         { revalidate: false }
       );
-      const message = e?.response?.data?.message ?? '키워드를 추가하지 못했어요.';
+      const message = extractErrorMessage(e, '키워드를 추가하지 못했어요.');
       Alert.alert('오류', message);
     });
   };
@@ -206,7 +207,7 @@ const KeywordPage = () => {
         (current) => [...(current ?? []), keyword],
         { revalidate: false }
       );
-      const message = e?.response?.data?.message ?? '키워드를 삭제하지 못했어요.';
+      const message = extractErrorMessage(e, '키워드를 삭제하지 못했어요.');
       Alert.alert('오류', message);
     });
   };
