@@ -17,6 +17,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { Campuses, campusName } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
+import { contentWidth } from '@/constants/layout';
 import { useArrivedIds } from '@/utils/arrivedIds';
 import { withAlpha } from '@/utils/color';
 import { useDeviceId } from '@/utils/device';
@@ -69,7 +70,7 @@ const LoungePage = () => {
   const { deviceId } = useDeviceId();
   const router = useRouter();
   const palette = colors[theme];
-  const { top } = useSafeAreaInsets();
+  const { top, left, right } = useSafeAreaInsets();
 
   const [selectedFilter, setSelectedFilter] = useState<LoungeCampusFilter>(
     initialFilter === 'all' ? 'all' : (campus ?? 'all')
@@ -271,8 +272,8 @@ const LoungePage = () => {
   };
 
   return (
-    <View style={[styles.root, { paddingTop: top, backgroundColor: palette.background }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+    <View style={[styles.root, { paddingTop: top, paddingLeft: left, paddingRight: right, backgroundColor: palette.background }]}>
+      <KeyboardAvoidingView style={[styles.flex, contentWidth]} behavior="padding">
         <BackHeader title="캠퍼스 라운지" button={replyBell} />
 
         <View style={styles.filterSection}>

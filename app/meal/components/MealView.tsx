@@ -8,19 +8,20 @@ import { CafeteriaProps } from '@/types/mealTypes';
 import { useTabBarInset } from '@/utils/tabBar';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 export interface MealViewProps {
   cafeteria: CafeteriaProps,
+  /** 캐러셀 한 장의 너비 */
+  width: number,
   isActive: boolean,
   /** 보고 있는 날짜의 정보를 제보한다. 오늘이면 0 */
   onReport: (dateIndex: number) => void
 }
 
-const MealView = ({ cafeteria, isActive, onReport }: MealViewProps) => {
+const MealView = ({ cafeteria, width, isActive, onReport }: MealViewProps) => {
   const { theme } = useTheme();
   const tabBarInset = useTabBarInset();
-  const { width } = useWindowDimensions();
   const [dateIndex, setDateIndex] = useState<number>(0);
   const [shouldFetch, setShouldFetch] = useState<boolean>(false);
   const { data, isLoading, mutate } = useMeals(cafeteria, { enabled: shouldFetch });

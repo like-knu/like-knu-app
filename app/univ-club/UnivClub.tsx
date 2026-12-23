@@ -64,7 +64,7 @@ const UnivClub = () => {
   };
 
   return (
-    <PageLayout edges={['top']} style={{ backgroundColor: colors[theme].container }}>
+    <PageLayout fullWidth edges={['top']} style={{ backgroundColor: colors[theme].container }}>
       <BackHeader
         title="동아리"
         onPress={() => {

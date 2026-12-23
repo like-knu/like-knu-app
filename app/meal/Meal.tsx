@@ -19,7 +19,7 @@ import { CafeteriaProps } from '@/types/mealTypes';
 import { sortPinElementTop } from '@/utils/data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Carousel, type CarouselRef } from 'react-native-reanimated-carousel';
 
 const Meal = () => {
@@ -29,9 +29,8 @@ const Meal = () => {
   const [cafeteriaList, setCafeteriaList] = useState<CafeteriaProps[]>([]);
   const { favoriteCafeteria, changeFavoriteCafeteria } = useFavoriteCafeteria();
   const { data: cafeterias } = useCafeterias();
-  const { width: screenWidth } = useWindowDimensions();
   const carouselRef = React.useRef<CarouselRef>(null);
-  const [carouselHeight, setCarouselHeight] = useState<number>(0);
+  const [carouselSize, setCarouselSize] = useState({ width: 0, height: 0 });
   const [reporting, setReporting] = useState<{ cafeteria: CafeteriaProps; dateIndex: number } | null>(null);
   const router = useRouter();
   const { data: mealAlarm } = useMealAlarm();
@@ -42,13 +41,17 @@ const Meal = () => {
 
   useEffect(() => {
     setActiveIndex(0);
-    carouselRef.current?.scrollTo({ index: 0, animated: false });
 
     if (campus && cafeterias) {
       setCafeteriaList(favoriteCafeteria ? sortPinElementTop<CafeteriaProps>(cafeterias, cafeteria => cafeteria.cafeteriaId === favoriteCafeteria)
         : cafeterias);
     }
   }, [favoriteCafeteria, campus, cafeterias]);
+
+  // 목록이 바뀌면 캐러셀이 보던 위치를 유지하므로, 바뀐 목록이 반영된 뒤에 첫 식당으로 옮긴다.
+  useEffect(() => {
+    carouselRef.current?.scrollTo({ index: 0, animated: false });
+  }, [cafeteriaList]);
 
   const changeCafeteria = (index: number) => {
     setActiveIndex(index);
@@ -58,7 +61,7 @@ const Meal = () => {
   // 식당메뉴 알림을 눌러 들어오면 알림에 나온 식당을 바로 보여준다.
   useEffect(() => {
     if (!targetCafeteriaId || !targetAt || handledTargetAtRef.current === targetAt) return;
-    if (cafeteriaList.length === 0 || carouselHeight === 0) return;
+    if (cafeteriaList.length === 0 || carouselSize.height === 0) return;
 
     handledTargetAtRef.current = targetAt;
     const targetIndex = cafeteriaList.findIndex((cafeteria) => cafeteria.cafeteriaId === targetCafeteriaId);
@@ -66,7 +69,7 @@ const Meal = () => {
       setActiveIndex(targetIndex);
       carouselRef.current?.scrollTo({ index: targetIndex, animated: false });
     }
-  }, [targetCafeteriaId, targetAt, cafeteriaList, carouselHeight]);
+  }, [targetCafeteriaId, targetAt, cafeteriaList, carouselSize.height]);
 
   const openAlarm = () => {
     const cafeteria = cafeteriaList[activeIndex];
@@ -106,17 +109,17 @@ const Meal = () => {
           </>
         }
       </View>
-      <View style={styles.carouselArea} onLayout={(e) => setCarouselHeight(e.nativeEvent.layout.height)}>
-        {carouselHeight > 0 &&
+      <View style={styles.carouselArea} onLayout={({ nativeEvent: { layout } }) => setCarouselSize({ width: layout.width, height: layout.height })}>
+        {carouselSize.height > 0 &&
           <Carousel
             ref={carouselRef}
-            style={{ width: screenWidth, height: carouselHeight }}
+            style={carouselSize}
             loop={false}
             scrollEnabled={false}
             data={cafeteriaList}
             renderItem={({ item: cafeteria, index }) =>
               <View key={cafeteria.cafeteriaId} style={styles.page}>
-                <MealView cafeteria={cafeteria} isActive={index === activeIndex}
+                <MealView cafeteria={cafeteria} width={carouselSize.width} isActive={index === activeIndex}
                           onReport={dateIndex => setReporting({ cafeteria, dateIndex })} />
               </View>
             }

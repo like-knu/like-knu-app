@@ -3,6 +3,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { Campuses } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
+import { contentWidth } from '@/constants/layout';
 import { fontName } from '@/constants/fonts';
 import { extractErrorMessage } from '@/utils/error';
 import { showToast } from '@/utils/toast';
@@ -145,6 +146,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.45)'
   },
   sheet: {
+    ...contentWidth,
     paddingTop: 24,
     paddingHorizontal: 20,
     borderTopLeftRadius: 24,

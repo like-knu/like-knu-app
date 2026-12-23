@@ -11,6 +11,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { Campuses } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
+import { contentWidth } from '@/constants/layout';
 import { useArrivedIds } from '@/utils/arrivedIds';
 import { withAlpha } from '@/utils/color';
 import { useDeviceId } from '@/utils/device';
@@ -72,7 +73,7 @@ const LoungePostContent = ({ postId, filter, focus, replyId, notificationId }: L
   const { deviceId } = useDeviceId();
   const router = useRouter();
   const navigation = useNavigation();
-  const { top } = useSafeAreaInsets();
+  const { top, left, right } = useSafeAreaInsets();
   const { mutate: globalMutate } = useSWRConfig();
   const palette = colors[theme];
   const accentColor = campus ? campusColors[campus] : palette.blue;
@@ -261,8 +262,8 @@ const LoungePostContent = ({ postId, filter, focus, replyId, notificationId }: L
   };
 
   return (
-    <View style={[styles.root, { paddingTop: top, backgroundColor: palette.container }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+    <View style={[styles.root, { paddingTop: top, paddingLeft: left, paddingRight: right, backgroundColor: palette.container }]}>
+      <KeyboardAvoidingView style={[styles.flex, contentWidth]} behavior="padding">
         <BackHeader title="답글" button={replyBell} />
 
         {!post ? renderUnavailable() : (
