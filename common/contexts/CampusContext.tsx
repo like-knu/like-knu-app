@@ -1,43 +1,54 @@
 import { Campuses } from '@/constants/campus';
 import { getData, storeData } from '@/utils/storage';
-import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
+import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from 'react';
 
 export interface CampusContextProviderProps {
   campus: Campuses | null;
-  changeCampus: (newCampus: Campuses) => void;
+  isLoaded: boolean;
+  changeCampus: (newCampus: Campuses) => Promise<void>;
 }
 
 const CampusContext = createContext<CampusContextProviderProps | null>(null);
 
+const isCampus = (value: unknown): value is Campuses => {
+  return Object.values(Campuses).includes(value as Campuses);
+};
+
 const CampusContextProvider = ({ children }: PropsWithChildren) => {
   const [campus, setCampus] = useState<Campuses | null>(null);
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchCampus = async () => {
-      const storedCampus = await getData('campus');
-      if (isCampus(storedCampus)) {
-        setCampus(storedCampus);
-      } else {
-        await storeData('campus', Campuses.SINGWAN);
-        setCampus(Campuses.SINGWAN);
+      try {
+        const storedCampus = await getData('campus');
+        if (!cancelled && isCampus(storedCampus)) {
+          setCampus(storedCampus);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoaded(true);
+        }
       }
     };
 
     fetchCampus();
-  }, [campus]);
 
-  const isCampus = (value: any): value is Campuses => {
-    return Object.values(Campuses).includes(value);
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const changeCampus = (newCampus: Campuses) => {
+  const changeCampus = useCallback(async (newCampus: Campuses) => {
     if (campus !== newCampus) {
-      storeData('campus', newCampus);
+      await storeData('campus', newCampus);
       setCampus(newCampus);
     }
-  };
+  }, [campus]);
 
-  const contextValue = { campus, changeCampus };
+  const contextValue = { campus, isLoaded, changeCampus };
 
   return (
     <CampusContext.Provider value={contextValue}>
@@ -49,7 +60,7 @@ const CampusContextProvider = ({ children }: PropsWithChildren) => {
 export const useCampus = () => {
   const campusContext = useContext(CampusContext);
   if (!campusContext) {
-    throw new Error('no theme context');
+    throw new Error('no campus context');
   }
   return campusContext;
 };

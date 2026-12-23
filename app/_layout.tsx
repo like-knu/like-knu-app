@@ -1,4 +1,4 @@
-import CampusContextProvider from '@/common/contexts/CampusContext';
+import CampusContextProvider, { useCampus } from '@/common/contexts/CampusContext';
 import DeviceIdContextProvider from '@/common/contexts/DeviceIdContext';
 import FavoriteContextProvider from '@/common/contexts/FavoriteContext';
 import ThemeContextProvider, { useTheme } from '@/common/contexts/ThemeContext';
@@ -17,8 +17,8 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import * as Updates from 'expo-updates';
-import React, { useCallback, useEffect } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, AppStateStatus, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { RootSiblingParent } from 'react-native-root-siblings';
@@ -38,42 +38,26 @@ const isAppVisible = () => {
   return state !== 'background' && state !== 'inactive';
 };
 
-const AppLayout = () => {
-  const [fontsLoaded, fontError] = useFonts(Fonts);
-  const { markInteractive } = useObserve();
+const handleInitFocus = (callback: VoidFunction) => {
+  let currentState = AppState.currentState;
 
-  const onLayoutRootView = useCallback(async () => {
-    if (fontsLoaded || fontError) {
-      setTimeout(async () => {
-        await SplashScreen.hideAsync();
-        markInteractive();
-      }, 800);
+  const onAppStateChange = (nextState: AppStateStatus) => {
+    if (currentState?.match(/inactive|background/) && nextState === 'active') {
+      callback();
     }
-  }, [fontsLoaded, fontError, markInteractive]);
-
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
-
-  const handleInitFocus = (callback: VoidFunction) => {
-    let currentState = AppState.currentState;
-
-    const onAppStateChange = (nextState: AppStateStatus) => {
-      if (currentState?.match(/inactive|background/) && nextState === 'active') {
-        callback();
-      }
-      currentState = nextState;
-    };
-
-    const subscription = AppState.addEventListener('change', onAppStateChange);
-    return () => {
-      subscription.remove();
-    };
+    currentState = nextState;
   };
 
+  const subscription = AppState.addEventListener('change', onAppStateChange);
+  return () => {
+    subscription.remove();
+  };
+};
+
+const AppLayout = () => {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider onLayout={onLayoutRootView}>
+      <SafeAreaProvider>
         <ActionSheetProvider>
           <SWRConfig value={{
             provider: () => new Map(),
@@ -103,11 +87,21 @@ const AppLayout = () => {
 export default ObserveRoot.wrap(AppLayout);
 
 const Content = () => {
+  const [fontsLoaded, fontError] = useFonts(Fonts);
   const { theme } = useTheme();
+  const { campus, isLoaded: isCampusLoaded } = useCampus();
   const pathname = usePathname();
   const router = useRouter();
+  const { markInteractive } = useObserve();
   const { isUpdatePending } = Updates.useUpdates();
+  const hasHiddenSplashRef = useRef(false);
+  const [isSplashHidden, setIsSplashHidden] = useState(false);
+  const hasInitializedAdsRef = useRef(false);
+  const lastLoggedPathnameRef = useRef<string | null>(null);
   useInitializeDevice();
+
+  const isReady = (fontsLoaded || Boolean(fontError)) && isCampusLoaded;
+  const hasCampus = Boolean(campus);
 
   useEffect(() => {
     if (__DEV__) return;
@@ -117,6 +111,8 @@ const Content = () => {
   }, [isUpdatePending]);
 
   useEffect(() => {
+    if (!isReady) return;
+
     http.get('/actuator/health')
       .then(value => {
         if (value.status === 200) {
@@ -128,26 +124,38 @@ const Content = () => {
       .catch(() => {
         router.replace('/maintenance');
       });
-  }, []);
+  }, [isReady]);
 
   useEffect(() => {
+    if (!isSplashHidden || hasInitializedAdsRef.current) return;
+    if (!hasCampus && pathname !== '/maintenance') return;
+    hasInitializedAdsRef.current = true;
+
     requestTrackingPermissionsAsync()
-      .then(() => {
+      .catch(() => {})
+      .finally(() => {
+        mobileAds()
+          .initialize()
+          .catch(() => {});
       });
+  }, [isSplashHidden, hasCampus, pathname]);
 
-    mobileAds()
-      .initialize()
-      .then(() => {
-      });
+  useEffect(() => {
+    if (!isReady) return;
+    if (!hasCampus && pathname !== '/campus-select' && pathname !== '/maintenance') return;
+    if (hasCampus && pathname === '/campus-select') return;
+    if (lastLoggedPathnameRef.current === pathname) return;
 
+    lastLoggedPathnameRef.current = pathname;
     logScreenView(getAnalytics(), {
       screen_name: pathname,
       screen_class: pathname
     }).then(() => {
     });
-  }, [pathname]);
+  }, [pathname, isReady, hasCampus]);
 
   useEffect(() => {
+    if (!isReady || !hasCampus) return;
     const HANDLED_KEY = 'handledNotificationIds';
 
     const handleResponse = async (response: Notifications.NotificationResponse) => {
@@ -185,15 +193,60 @@ const Content = () => {
 
     const subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
     return () => subscription.remove();
-  }, []);
+  }, [isReady, hasCampus]);
+
+  const onLayoutContent = useCallback(() => {
+    if (hasHiddenSplashRef.current) return;
+    hasHiddenSplashRef.current = true;
+    setTimeout(async () => {
+      try {
+        await SplashScreen.hideAsync();
+      } catch {
+        // 이미 스플래시가 닫힌 경우(개발 중 Fast Refresh 등) 무시
+      } finally {
+        setIsSplashHidden(true);
+        markInteractive();
+      }
+    }, 800);
+  }, [markInteractive]);
+
+  if (!isReady) {
+    return null;
+  }
 
   return (
-    <Stack screenOptions={{
-      headerShown: false,
-      contentStyle: { backgroundColor: colors[theme][pathname === '/' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container'] }
-    }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
-    </Stack>
+    <View style={{ flex: 1 }} onLayout={onLayoutContent}>
+      <Stack screenOptions={{
+        headerShown: false,
+        contentStyle: {
+          backgroundColor: colors[theme][pathname === '/' || pathname === '/campus-select' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container']
+        }
+      }}>
+        <Stack.Protected guard={hasCampus} redirectTo="/campus-select">
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="announcement/bookmark" />
+          <Stack.Screen name="announcement/details" />
+          <Stack.Screen name="announcement/search" />
+          <Stack.Screen name="bus/timetable/index" />
+          <Stack.Screen name="bus/timetable/details" />
+          <Stack.Screen name="calendar/index" />
+          <Stack.Screen name="calendar/search" />
+          <Stack.Screen name="campus-map/index" />
+          <Stack.Screen name="campus-map/details" />
+          <Stack.Screen name="keyword/index" />
+          <Stack.Screen name="library/index" />
+          <Stack.Screen name="lounge/index" />
+          <Stack.Screen name="notification" />
+          <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
+          <Stack.Screen name="univ-club/index" />
+          <Stack.Screen name="univ-club/details" />
+          <Stack.Screen name="websites/index" />
+          <Stack.Screen name="wiki/index" />
+        </Stack.Protected>
+        <Stack.Protected guard={!hasCampus} redirectTo="/">
+          <Stack.Screen name="campus-select/index" options={{ animation: 'fade', gestureEnabled: false }} />
+        </Stack.Protected>
+      </Stack>
+    </View>
   );
 };
