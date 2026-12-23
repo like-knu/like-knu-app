@@ -6,7 +6,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
 import { usePathname, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import WebView from '@/common/components/WebView';
 import { WebViewNativeEvent } from 'react-native-webview/lib/WebViewTypes';
@@ -53,19 +53,39 @@ const RestaurantMap = () => {
 
       return () => nativeEventSubscription.remove();
     }
-  }, [navigationState?.canGoBack, pathname]);
+  }, [navigationState?.canGoBack, isHome, pathname]);
 
   const handleNavigationStateChange = (event: WebViewNativeEvent) => {
     setNavigationState(event);
-    setIsHome(event.url === webViewUrl);
-
     setIsHome(event.url.split('?')[0] === 'https://knu-matzip.vercel.app/');
+  };
+
+  const close = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/');
+  };
+
+  const handlePressClose = () => {
+    if (isHome) {
+      close();
+      return;
+    }
+
+    // 웹 안에서 뒤로 가려다 잘못 누르기 쉬워, 메인이 아니면 닫기 전에 확인한다.
+    const isWriting = navigationState?.url.includes('/places/new');
+    Alert.alert('맛집지도를 닫을까요?', isWriting ? '작성 중인 내용은 저장되지 않아요.' : undefined, [
+      { text: '취소', style: 'cancel' },
+      { text: '닫기', style: 'destructive', onPress: close }
+    ]);
   };
 
   return (
     <PageLayout fullWidth edges={['top']} style={{ backgroundColor: colors[theme].container }}>
       <CloseHeader
-        button={<CloseButton />}
+        button={<CloseButton onPress={handlePressClose} />}
       />
       {!isLoaded &&
         <View style={[styles.progressBar, { width: `${progress * 100}%`, backgroundColor: colors[theme].blue }]} />
