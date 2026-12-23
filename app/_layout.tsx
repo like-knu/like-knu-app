@@ -1,15 +1,17 @@
-import CampusContextProvider from '@/common/contexts/CampusContext';
+import CampusContextProvider, { useCampus } from '@/common/contexts/CampusContext';
 import DeviceIdContextProvider from '@/common/contexts/DeviceIdContext';
 import FavoriteContextProvider from '@/common/contexts/FavoriteContext';
 import ThemeContextProvider, { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
 import Fonts from '@/constants/fonts';
-import useInitializeDevice from '@/utils/device';
-import http from '@/utils/http';
+import useInitializeDevice, { useDeviceId } from '@/utils/device';
 import '@/utils/pushNotifications';
+import { refreshPushToken } from '@/utils/pushToken';
+import { checkServerStatusWithRetry } from '@/utils/serverStatus';
+import { showToast } from '@/utils/toast';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getAnalytics, logScreenView } from '@react-native-firebase/analytics';
+import { getAnalytics, logEvent, logScreenView } from '@react-native-firebase/analytics';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Observe, ObserveRoot, useObserve } from 'expo-observe';
@@ -17,8 +19,8 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import * as Updates from 'expo-updates';
-import React, { useCallback, useEffect } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, AppStateStatus, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { RootSiblingParent } from 'react-native-root-siblings';
@@ -32,46 +34,37 @@ Observe.configure({
   integrations: { 'expo-router': true }
 });
 
-const AppLayout = () => {
-  const [fontsLoaded, fontError] = useFonts(Fonts);
-  const { markInteractive } = useObserve();
+// 앱 시작 직후 currentState가 'unknown'/null일 수 있으므로 명시적으로 숨겨진 상태만 비가시로 본다.
+const isAppVisible = () => {
+  const state = AppState.currentState;
+  return state !== 'background' && state !== 'inactive';
+};
 
-  const onLayoutRootView = useCallback(async () => {
-    if (fontsLoaded || fontError) {
-      setTimeout(async () => {
-        await SplashScreen.hideAsync();
-        markInteractive();
-      }, 800);
+const handleInitFocus = (callback: VoidFunction) => {
+  let currentState = AppState.currentState;
+
+  const onAppStateChange = (nextState: AppStateStatus) => {
+    if (currentState?.match(/inactive|background/) && nextState === 'active') {
+      callback();
     }
-  }, [fontsLoaded, fontError, markInteractive]);
-
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
-
-  const handleInitFocus = (callback: VoidFunction) => {
-    let currentState = AppState.currentState;
-
-    const onAppStateChange = (nextState: AppStateStatus) => {
-      if (currentState?.match(/inactive|background/) && nextState === 'active') {
-        callback();
-      }
-      currentState = nextState;
-    };
-
-    const subscription = AppState.addEventListener('change', onAppStateChange);
-    return () => {
-      subscription.remove();
-    };
+    currentState = nextState;
   };
 
+  const subscription = AppState.addEventListener('change', onAppStateChange);
+  return () => {
+    subscription.remove();
+  };
+};
+
+const AppLayout = () => {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider onLayout={onLayoutRootView}>
+      <SafeAreaProvider>
         <ActionSheetProvider>
           <SWRConfig value={{
             provider: () => new Map(),
-            isVisible: () => true,
+            // 백그라운드/비활성 상태에서는 refreshInterval 폴링을 건너뛴다. 포그라운드로 돌아오면 initFocus가 재검증한다.
+            isVisible: isAppVisible,
             initFocus: (callback) => handleInitFocus(callback),
             keepPreviousData: true
           }}>
@@ -96,11 +89,24 @@ const AppLayout = () => {
 export default ObserveRoot.wrap(AppLayout);
 
 const Content = () => {
+  const [fontsLoaded, fontError] = useFonts(Fonts);
   const { theme } = useTheme();
+  const { campus, isLoaded: isCampusLoaded } = useCampus();
   const pathname = usePathname();
   const router = useRouter();
+  const { markInteractive } = useObserve();
   const { isUpdatePending } = Updates.useUpdates();
-  useInitializeDevice();
+  const hasHiddenSplashRef = useRef(false);
+  const [isSplashHidden, setIsSplashHidden] = useState(false);
+  const [connectionMessage, setConnectionMessage] = useState<string | null>(null);
+  const hasInitializedAdsRef = useRef(false);
+  const lastLoggedPathnameRef = useRef<string | null>(null);
+  const { isLoading: isInitializingDevice } = useInitializeDevice();
+  const { deviceId } = useDeviceId();
+  const hasRefreshedPushTokenRef = useRef(false);
+
+  const isReady = (fontsLoaded || Boolean(fontError)) && isCampusLoaded;
+  const hasCampus = Boolean(campus);
 
   useEffect(() => {
     if (__DEV__) return;
@@ -110,37 +116,64 @@ const Content = () => {
   }, [isUpdatePending]);
 
   useEffect(() => {
-    http.get('/actuator/health')
-      .then(value => {
-        if (value.status === 200) {
-          return;
-        }
+    if (!isReady) return;
 
+    checkServerStatusWithRetry().then((status) => {
+      if (status === 'maintenance') {
         router.replace('/maintenance');
-      })
-      .catch(() => {
-        router.replace('/maintenance');
-      });
-  }, []);
+      } else if (status === 'timeout') {
+        setConnectionMessage('서버 응답이 늦어지고 있어요.\n잠시만 기다려 주세요.');
+      } else if (status === 'unreachable') {
+        setConnectionMessage('인터넷 연결을 확인해 주세요.');
+      }
+    });
+  }, [isReady]);
+
+  // 일시적인 문제일 수 있으므로 앱을 막지 않고 알리기만 한다. 각 화면은 연결되면 다시 불러온다.
+  // 스플래시에 가려지지 않도록 닫힌 뒤에 띄운다.
+  useEffect(() => {
+    if (!connectionMessage || !isSplashHidden) return;
+    showToast(connectionMessage, theme);
+    setConnectionMessage(null);
+  }, [connectionMessage, isSplashHidden]);
 
   useEffect(() => {
+    if (!isSplashHidden || hasInitializedAdsRef.current) return;
+    if (!hasCampus && pathname !== '/maintenance') return;
+    hasInitializedAdsRef.current = true;
+
     requestTrackingPermissionsAsync()
-      .then(() => {
+      .catch(() => {})
+      .finally(() => {
+        mobileAds()
+          .initialize()
+          .catch(() => {});
       });
+  }, [isSplashHidden, hasCampus, pathname]);
 
-    mobileAds()
-      .initialize()
-      .then(() => {
-      });
+  useEffect(() => {
+    if (!isReady) return;
+    if (!hasCampus && pathname !== '/campus-select' && pathname !== '/maintenance') return;
+    if (hasCampus && pathname === '/campus-select') return;
+    if (lastLoggedPathnameRef.current === pathname) return;
 
+    lastLoggedPathnameRef.current = pathname;
     logScreenView(getAnalytics(), {
       screen_name: pathname,
       screen_class: pathname
     }).then(() => {
     });
-  }, [pathname]);
+  }, [pathname, isReady, hasCampus]);
+
+  // 토큰은 서버에 등록된 기기에만 저장할 수 있으므로 기기 등록이 끝난 뒤에 보낸다.
+  useEffect(() => {
+    if (isInitializingDevice || !deviceId || hasRefreshedPushTokenRef.current) return;
+    hasRefreshedPushTokenRef.current = true;
+    refreshPushToken(deviceId);
+  }, [isInitializingDevice, deviceId]);
 
   useEffect(() => {
+    if (!isReady || !hasCampus) return;
     const HANDLED_KEY = 'handledNotificationIds';
 
     const handleResponse = async (response: Notifications.NotificationResponse) => {
@@ -159,12 +192,57 @@ const Content = () => {
 
       const data = response.notification.request.content.data as {
         url?: string;
+        targetId?: string;
         notificationId?: string | number;
+        type?: string;
+        cafeteriaId?: string;
+        mealType?: string;
       } | undefined;
+
+      if (data?.type === 'MEAL_MENU') {
+        logEvent(getAnalytics(), 'meal_alarm_open', { meal_type: data.mealType ?? '' });
+        // 같은 식당의 알림을 다시 눌러도 이동하도록 누른 시각을 함께 전달한다.
+        router.navigate({
+          pathname: '/meal',
+          params: { cafeteriaId: data.cafeteriaId ?? '', at: String(Date.now()) }
+        });
+        return;
+      }
+
+      if (data?.type === 'LOUNGE_REPLY' && data.targetId) {
+        logEvent(getAnalytics(), 'lounge_reply_push_open');
+        router.navigate({
+          pathname: '/lounge',
+          params: {
+            replyId: data.targetId,
+            notificationId: data.notificationId != null ? String(data.notificationId) : '',
+            at: String(Date.now())
+          }
+        });
+        return;
+      }
+
+      if (data?.type === 'SCHEDULE' && data.targetId) {
+        logEvent(getAnalytics(), 'schedule_alarm_open');
+        // targetId는 달력에서 보여줄 날짜다.
+        router.navigate({
+          pathname: '/calendar',
+          params: {
+            date: data.targetId,
+            notificationId: data.notificationId != null ? String(data.notificationId) : '',
+            at: String(Date.now())
+          }
+        });
+        return;
+      }
+
       router.push({
         pathname: '/notification',
         params: {
           autoOpenUrl: data?.url ?? '',
+          autoOpenAnnouncementId: data?.type === 'KEYWORD_MATCH' ? data.targetId ?? '' : '',
+          // 키워드 알림의 본문은 공지 제목이다.
+          autoOpenTitle: data?.type === 'KEYWORD_MATCH' ? response.notification.request.content.body ?? '' : '',
           autoOpenNotificationId: data?.notificationId != null ? String(data.notificationId) : ''
         }
       });
@@ -178,15 +256,62 @@ const Content = () => {
 
     const subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
     return () => subscription.remove();
-  }, []);
+  }, [isReady, hasCampus]);
+
+  const onLayoutContent = useCallback(() => {
+    if (hasHiddenSplashRef.current) return;
+    hasHiddenSplashRef.current = true;
+    setTimeout(async () => {
+      try {
+        await SplashScreen.hideAsync();
+      } catch {
+        // 이미 스플래시가 닫힌 경우(개발 중 Fast Refresh 등) 무시
+      } finally {
+        setIsSplashHidden(true);
+        markInteractive();
+      }
+    }, 800);
+  }, [markInteractive]);
+
+  if (!isReady) {
+    return null;
+  }
 
   return (
-    <Stack screenOptions={{
-      headerShown: false,
-      contentStyle: { backgroundColor: colors[theme][pathname === '/' ? 'background' : 'container'] }
-    }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
-    </Stack>
+    <View style={{ flex: 1 }} onLayout={onLayoutContent}>
+      <Stack screenOptions={{
+        headerShown: false,
+        contentStyle: {
+          backgroundColor: colors[theme][pathname === '/' || pathname === '/campus-select' || pathname === '/features' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container']
+        }
+      }}>
+        <Stack.Protected guard={hasCampus} redirectTo="/campus-select">
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="announcement/bookmark" />
+          <Stack.Screen name="announcement/details" />
+          <Stack.Screen name="announcement/search" />
+          <Stack.Screen name="calendar/index" />
+          <Stack.Screen name="calendar/search" />
+          <Stack.Screen name="campus-map/index" />
+          <Stack.Screen name="emoji-license/index" />
+          <Stack.Screen name="features/index" />
+          <Stack.Screen name="keyword/index" />
+          <Stack.Screen name="library/index" />
+          <Stack.Screen name="lounge/index" />
+          <Stack.Screen name="meal-alarm/index" />
+          <Stack.Screen name="notification" />
+          <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
+          <Stack.Screen name="schedule-alarm/index" />
+          <Stack.Screen name="univ-club/index" />
+          <Stack.Screen name="univ-club/details" />
+          <Stack.Screen name="websites/index" />
+          <Stack.Screen name="whats-new/index" />
+          <Stack.Screen name="wiki/index" />
+        </Stack.Protected>
+        <Stack.Protected guard={!hasCampus} redirectTo="/">
+          <Stack.Screen name="campus-select/index" options={{ animation: 'fade', gestureEnabled: false }} />
+        </Stack.Protected>
+      </Stack>
+    </View>
   );
 };

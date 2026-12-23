@@ -3,6 +3,7 @@ import BusRouteListItem from '@/app/bus/components/BusRouteListItem';
 import ShuttleBusView from '@/app/bus/components/shuttleBus/ShuttleBusView';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
+import { getMinutesUntilDeparture } from '@/utils/date';
 import { useTabBarInset } from '@/utils/tabBar';
 import {
   BottomSheetBackdrop,
@@ -11,8 +12,11 @@ import {
   BottomSheetModalProvider
 } from '@gorhom/bottom-sheet';
 import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-native';
+
+const CLOCK_INTERVAL = 10_000;
 
 const ShuttleBus = () => {
   const { theme } = useTheme();
@@ -22,6 +26,24 @@ const ShuttleBus = () => {
   const [note, setNote] = useState<string | null>(null);
   const snapPoints = useMemo(() => ['80%'], []);
   const bottomSheetRef = useRef<BottomSheetModal>(null);
+
+  const isFocused = useIsFocused();
+  const [now, setNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    if (!isFocused) return;
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), CLOCK_INTERVAL);
+    return () => clearInterval(timer);
+  }, [isFocused]);
+
+  // 표시 중인 버스가 출발하면 다음 버스를 불러온다.
+  const hasDeparted = data?.some((route) => (getMinutesUntilDeparture(route.nextDepartureTime, now) ?? 0) < 0) ?? false;
+  useEffect(() => {
+    if (isFocused && hasDeparted) {
+      mutate();
+    }
+  }, [isFocused, hasDeparted, mutate]);
 
   const handleOnPress = (shuttleId: string, note: string | null) => {
     logSelectContent(getAnalytics(), {
@@ -48,11 +70,13 @@ const ShuttleBus = () => {
       <FlatList
         contentContainerStyle={[styles.container, { paddingBottom: tabBarInset }]}
         data={data}
+        extraData={now}
         renderItem={({ item }) =>
           <BusRouteListItem
             origin={item.origin}
             destination={item.destination}
             time={item.nextDepartureTime}
+            minutesLeft={getMinutesUntilDeparture(item.nextDepartureTime, now)}
             onPress={() => handleOnPress(item.shuttleId, item.note)}
           />}
         keyExtractor={item => item.shuttleId}

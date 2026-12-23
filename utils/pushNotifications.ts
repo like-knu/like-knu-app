@@ -31,6 +31,16 @@ export const registerForPushNotificationsAsync = async () => {
   return await getExpoPushToken();
 };
 
+/** 권한이 있는 기기의 토큰을 가져온다. 가져오지 못하면 예외를 던진다. */
+export const fetchExpoPushToken = async (): Promise<string> => {
+  const projectId = Constants.expoConfig?.extra?.eas.projectId ?? Constants.easConfig?.projectId;
+  if (!projectId) {
+    throw new Error('Project ID not found');
+  }
+  const expoPushToken = await Notifications.getExpoPushTokenAsync({ projectId });
+  return expoPushToken.data;
+};
+
 export const getExpoPushToken = async () => {
   if (Device.isDevice) {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
@@ -41,7 +51,7 @@ export const getExpoPushToken = async () => {
     }
 
     if (finalStatus !== 'granted') {
-      Alert.alert('푸시 알림이 꺼져있어요!', '설정 앱에서 푸시 알림 권한을 설정해 주세요.', [
+      Alert.alert('푸시 알림이 꺼져 있어요', '설정에서 알림을 허용해 주세요.', [
         {
           text: '취소',
           style: 'cancel'
@@ -61,14 +71,8 @@ export const getExpoPushToken = async () => {
       return;
     }
 
-    const projectId = Constants.expoConfig?.extra?.eas.projectId ?? Constants.easConfig?.projectId;
-    if (!projectId) {
-      handleRegistrationError('Project ID not found');
-    }
-
     try {
-      const expoPushToken = await Notifications.getExpoPushTokenAsync({ projectId: projectId });
-      return expoPushToken.data;
+      return await fetchExpoPushToken();
     } catch (e: unknown) {
       handleRegistrationError(`${e}`);
     }

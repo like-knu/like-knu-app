@@ -11,6 +11,15 @@ import { determineTimeStatus } from '@/utils/date';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+/**
+ * 운영하지 않는 날에는 메뉴 대신 '운영없음', '운영 안 함', '휴일' 같은 문구가 등록된다. 띄어쓰기를 없앤 뒤 비교한다.
+ * '제육덮밥 아몬드브리즈'처럼 메뉴가 두 개뿐인 끼니도 있어 개수로는 판단하지 않는다.
+ */
+const CLOSED_NOTICE = /운영(없|안|하지|중단)|미운영|미제공|휴무|휴일|휴관|휴업|방학/;
+
+const hasRatableMenu = (menus: string | null) =>
+  Boolean(menus?.trim()) && !CLOSED_NOTICE.test((menus ?? '').replace(/\s/g, ''));
+
 const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
   const operatingStatus = isToday ? determineTimeStatus(menu.operatingTime) : OperatingStatus.PREPARE as OperatingType;
   const { theme } = useTheme();
@@ -44,21 +53,33 @@ const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
     outputRange: [closedHeight, expandedHeight, expandedHeight]
   });
 
+  const arrowRotation = animatedHeight.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '180deg']
+  });
+
   return (
     <Animated.View style={[styles.container, {
       backgroundColor: colors[theme].gray300,
       maxHeight: interpolatedHeight
     }]}>
-      <Pressable style={styles.pressable} onPress={handleOnPress}>
+      <Pressable
+        style={styles.pressable}
+        onPress={handleOnPress}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+      >
         <View style={styles.header}>
           <MealTypeItem mealType={menu.mealType} />
           <OperatingTimeItem operatingTime={menu.operatingTime} isToday={isToday} />
         </View>
-        <ArrowDownIcon width={24} height={24} fill={colors[theme].gray200} />
+        <Animated.View style={{ transform: [{ rotate: arrowRotation }] }}>
+          <ArrowDownIcon width={24} height={24} fill={colors[theme].gray200} />
+        </Animated.View>
       </Pressable>
       <View onLayout={onContentLayout}>
         <MenusItem menus={menu.menus} />
-        {menu.menuId && <MenuRating menuId={menu.menuId} />}
+        {menu.menuId && hasRatableMenu(menu.menus) && <MenuRating key={menu.menuId} menuId={menu.menuId} />}
       </View>
     </Animated.View>
   );

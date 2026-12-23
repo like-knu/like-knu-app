@@ -1,13 +1,11 @@
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import colors, { campusColors } from '@/constants/colors';
-import { Cafeterias } from '@/constants/meal';
 import { PropsWithChildren } from 'react';
 import { Platform, Pressable, StyleSheet } from 'react-native';
 
 export interface TagButtonProps extends PropsWithChildren {
   isActive: boolean;
-  active?: Cafeterias | undefined;
   handleOnPress: (...args: any) => void;
 }
 
@@ -23,6 +21,9 @@ const TagButton = ({ children, isActive, handleOnPress }: TagButtonProps) => {
         elevation: 6
       }]}
       onPress={handleOnPress}
+      hitSlop={{ top: 6, bottom: 6 }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isActive }}
     >
       {children}
     </Pressable>

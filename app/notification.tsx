@@ -30,8 +30,10 @@ const NotificationPage = () => {
       { revalidate: false }
     );
   };
-  const { autoOpenUrl, autoOpenNotificationId } = useLocalSearchParams<{
+  const { autoOpenUrl, autoOpenAnnouncementId, autoOpenTitle, autoOpenNotificationId } = useLocalSearchParams<{
     autoOpenUrl?: string;
+    autoOpenAnnouncementId?: string;
+    autoOpenTitle?: string;
     autoOpenNotificationId?: string;
   }>();
   const handledAutoOpenRef = useRef(false);
@@ -69,7 +71,8 @@ const NotificationPage = () => {
       pathname: '/announcement/details',
       params: {
         url: autoOpenUrl,
-        id: '',
+        id: autoOpenAnnouncementId ?? '',
+        title: autoOpenTitle ?? '',
         isBookmark: 'false',
         isAd: 'false'
       }
@@ -100,12 +103,25 @@ const NotificationPage = () => {
       markNotificationAsRead(deviceId, item.notificationId).catch(() => {});
     }
 
+    if (item.type === 'LOUNGE_REPLY' && item.targetId) {
+      router.push({ pathname: '/lounge', params: { replyId: item.targetId } });
+      return;
+    }
+
+    if (item.type === 'SCHEDULE' && item.targetId) {
+      // 학사일정 알림의 targetId는 달력에서 보여줄 날짜다.
+      router.push({ pathname: '/calendar', params: { date: item.targetId } });
+      return;
+    }
+
     if (item.notificationUrl) {
       router.push({
         pathname: '/announcement/details',
         params: {
           url: item.notificationUrl,
-          id: '',
+          id: item.type === 'KEYWORD_MATCH' ? item.targetId ?? '' : '',
+          // 키워드 알림의 본문은 공지 제목이다.
+          title: item.type === 'KEYWORD_MATCH' ? item.notificationBody : '',
           isBookmark: 'false',
           isAd: 'false'
         }

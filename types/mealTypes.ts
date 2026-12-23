@@ -1,5 +1,7 @@
 export type MealType = '아침' | '점심' | '저녁';
 
+export type AlarmMealType = 'LUNCH' | 'DINNER';
+
 // export type CafeteriaType = '소담' | '늘솜' | '은행사/비전' | '드림' | '학생식당' | '직원식당' | '생활관식당';
 
 export type OperatingStatus = 'prepare' | 'operate' | 'end';
@@ -26,6 +28,7 @@ export interface MenuProps {
 export interface CafeteriaProps {
   cafeteriaId: string;
   cafeteriaName: string;
+  alarmMealTypes?: AlarmMealType[];
 }
 
 export interface MenuRatingProps {

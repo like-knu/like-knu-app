@@ -5,12 +5,14 @@ import { Animated, Pressable, ViewStyle } from 'react-native';
 
 interface AnimatedPressableProps extends PropsWithChildren {
   onPress?: () => void;
+  onLongPress?: () => void;
   disabled?: boolean;
   style?: ViewStyle | ViewStyle[];
   animatedViewStyle?: ViewStyle;
+  accessibilityLabel?: string;
 }
 
-const AnimatedPressable = ({ onPress, disabled = false, style, animatedViewStyle, children }: AnimatedPressableProps) => {
+const AnimatedPressable = ({ onPress, onLongPress, disabled = false, style, animatedViewStyle, accessibilityLabel, children }: AnimatedPressableProps) => {
   const { theme } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -40,7 +42,9 @@ const AnimatedPressable = ({ onPress, disabled = false, style, animatedViewStyle
     <Animated.View style={[animatedStyle, animatedViewStyle]}>
       <Pressable style={style}
                  disabled={disabled}
+                 accessibilityLabel={accessibilityLabel}
                  onPress={onPress}
+                 onLongPress={onLongPress}
                  onPressIn={handlePressIn}
                  onPressOut={handlePressOut}>
         {children}

@@ -4,6 +4,11 @@ import axios, { AxiosResponse } from 'axios';
 
 export const API_URL = process.env.EXPO_PUBLIC_SERVER_URL;
 
+// 서버가 응답하지 않을 때 로딩이나 잠긴 버튼이 끝없이 이어지지 않게 한다.
+// 화면을 열 때 조회가 몰리면 뒤의 요청은 차례를 기다리므로 조회는 더 넉넉하게 둔다.
+const READ_TIMEOUT_MS = 15_000;
+const WRITE_TIMEOUT_MS = 10_000;
+
 const instance = axios.create({
   baseURL: API_URL,
 });
@@ -30,6 +35,7 @@ instance.interceptors.response.use(
 instance.interceptors.request.use(
   async (config) => {
     config.headers['Device-Id'] = await getData('deviceId');
+    config.timeout = config.method === 'get' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS;
     return config;
   },
   (error) => {

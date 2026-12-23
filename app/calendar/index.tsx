@@ -1,4 +1,8 @@
 import { useMonthlySchedules, usePreloadMonthlySchedules } from '@/api/calendar';
+import { markNotificationAsRead, UNREAD_NOTIFICATION_KEY } from '@/api/notification';
+import { useScheduleAlarm } from '@/api/scheduleAlarm';
+import BellSlashIcon from '@/assets/icons/bell-slash.svg';
+import BellIcon from '@/assets/icons/bell.svg';
 import CaretDownIcon from '@/assets/icons/caret-down.svg';
 import SearchIcon from '@/assets/icons/search.svg';
 import MonthCalendar from '@/app/calendar/components/MonthCalendar';
@@ -9,6 +13,7 @@ import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
+import { useDeviceId } from '@/utils/device';
 import {
   assignColors,
   CalendarEvent,
@@ -23,6 +28,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSWRConfig } from 'swr';
 
 const WEEK_DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const RETRY_MIN_DURATION = 600;
@@ -46,9 +52,13 @@ const CalendarPage = () => {
   const [retryCount, setRetryCount] = useState(0);
   const yearMonth = toYearMonth(visibleMonth);
 
-  // 검색 결과에서 일정을 고르면 그 일정의 시작일로 이동한다.
+  // 검색 결과나 알림에서 일정을 고르면 그 날짜로 이동한다.
   const router = useRouter();
-  const { date: dateParam, at: dateParamAt } = useLocalSearchParams<{ date?: string; at?: string }>();
+  const { date: dateParam, at: dateParamAt, notificationId } = useLocalSearchParams<{
+    date?: string;
+    at?: string;
+    notificationId?: string;
+  }>();
   useEffect(() => {
     if (!dateParam) {
       return;
@@ -61,6 +71,23 @@ const CalendarPage = () => {
     setSelectedDate(date);
     setRetryCount(0);
   }, [dateParam, dateParamAt]);
+
+  const { deviceId } = useDeviceId();
+  const { mutate: globalMutate } = useSWRConfig();
+  useEffect(() => {
+    if (!deviceId || !notificationId) return;
+    markNotificationAsRead(deviceId, notificationId)
+      .then(() => {
+        globalMutate([UNREAD_NOTIFICATION_KEY, deviceId]);
+        globalMutate(['/api/notifications', deviceId]);
+      })
+      .catch(() => {});
+  }, [deviceId, notificationId, globalMutate]);
+
+  const { data: scheduleAlarm } = useScheduleAlarm();
+  const isAlarmOn = (scheduleAlarm?.timings.length ?? 0) > 0;
+  const AlarmIcon = isAlarmOn ? BellIcon : BellSlashIcon;
+
   const current = monthIndex(visibleMonth);
 
   // 달을 넘기는 동안에는 이전 달 응답이 남아 있으므로, 보고 있는 달의 응답일 때만 일정을 그린다.
@@ -249,6 +276,17 @@ const CalendarPage = () => {
                 <FontText fontWeight="600" style={{ color: palette.blue }}>오늘</FontText>
               </Pressable>
             )}
+            {/* 설정을 불러오기 전에는 꺼진 것으로 오해하지 않도록 표시하지 않는다. */}
+            {scheduleAlarm && (
+              <Pressable
+                onPress={() => router.push('/schedule-alarm')}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`학사일정 알림 설정, ${isAlarmOn ? '켜짐' : '꺼짐'}`}
+              >
+                <AlarmIcon width={22} height={22} fill={isAlarmOn ? palette.blue : palette.gray100} />
+              </Pressable>
+            )}
             <Pressable
               onPress={() => router.push('/calendar/search')}
               hitSlop={8}
@@ -306,7 +344,7 @@ const styles = StyleSheet.create({
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16
+    gap: 14
   },
   emptyMessage: {
     fontSize: 13

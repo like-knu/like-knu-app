@@ -10,7 +10,7 @@ import React from 'react';
 const tabs = [
   { name: 'index', label: '홈', icon: require('@/assets/icons/tabs/home.png') },
   { name: 'announcement', label: '공지사항', icon: require('@/assets/icons/tabs/assignment.png') },
-  { name: 'bus', label: '버스', icon: require('@/assets/icons/tabs/bus-front.png') },
+  { name: 'bus', label: '셔틀버스', icon: require('@/assets/icons/tabs/bus-front.png') },
   { name: 'meal', label: '식당메뉴', icon: require('@/assets/icons/tabs/restaurant.png') },
   { name: 'more', label: '더보기', icon: require('@/assets/icons/tabs/three-dots.png') }
 ];

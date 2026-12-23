@@ -4,9 +4,9 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { useDeviceId } from '@/utils/device';
+import { showToast } from '@/utils/toast';
 import { useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
-import Toast from 'react-native-root-toast';
 
 interface SuggestionItemProps {
   changeVisible: (visible: boolean) => void;
@@ -82,15 +82,7 @@ const SuggestionItem = ({ changeVisible }: SuggestionItemProps) => {
       sendSuggestion(deviceId, content);
     }
 
-    Toast.show('개발자에게 잘 전달했어요! 😊', {
-      duration: Toast.durations.LONG,
-      backgroundColor: colors[theme].gray300,
-      textColor: colors[theme].contrast,
-      containerStyle: {
-        borderRadius: 8,
-        marginBottom: 40
-      },
-    });
+    showToast('개발자에게 잘 전달했어요! 😊', theme, 60);
 
     setContent('');
     setIsFillText(false);

@@ -64,16 +64,15 @@ export const useAnnouncementsSearch = (keyword: string) => {
   return useSWRInfinite(getKey, searchAnnouncements, { initialSize: 1, revalidateFirstPage: false });
 };
 
+export const fetchBookmarks = async (deviceId: string) => {
+  const response = await http.get<AnnouncementProps[]>(`/api/bookmarks/${deviceId}`);
+  return extractBodyFromResponse<AnnouncementProps[]>(response) ?? [];
+};
+
 export const useBookmarkAnnouncements = () => {
   const { deviceId } = useDeviceId();
-  const getBookmarkAnnouncements = async (uri: string, deviceId: string | null) => {
-    if (deviceId) {
-      const response = await http.get<AnnouncementProps[]>(`${uri}/${deviceId}`);
-      return extractBodyFromResponse<AnnouncementProps[]>(response) ?? [];
-    }
-  };
 
-  return useSWR(['/api/bookmarks', deviceId], ([uri, deviceId]) => getBookmarkAnnouncements(uri, deviceId));
+  return useSWR(deviceId ? ['/api/bookmarks', deviceId] : null, ([, deviceId]) => fetchBookmarks(deviceId));
 };
 
 export const addBookmark = async (announcementId: string, deviceId: string) => {

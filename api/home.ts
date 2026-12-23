@@ -1,6 +1,6 @@
 import { useCampus } from '@/common/contexts/CampusContext';
 import { Campuses, campusName } from '@/constants/campus';
-import { HomeAnnouncementProps, HomeBannerProps, HomeBusProps, HomeCalendarProps, HomeMealProps } from '@/types/homeType';
+import { HomeAnnouncementProps, HomeBannerProps, HomeCalendarProps, HomeMealProps } from '@/types/homeType';
 import http, { extractBodyFromResponse, extractMessageFromResponse } from '@/utils/http';
 import useSWR from 'swr';
 
@@ -14,18 +14,6 @@ export const useHomeAnnouncements = () => {
   };
 
   return useSWR(['/api/main/announcements', campus], ([uri, campus]) => getHomeAnnouncements(uri, campus));
-};
-
-export const useHomeBuses = () => {
-  const { campus } = useCampus();
-  const getHomeBuses = async (uri: string, campus: Campuses | null) => {
-    if (campus) {
-      const response = await http.getWithParams<HomeBusProps[]>(uri, { campus: campusName[campus].value });
-      return extractBodyFromResponse<HomeBusProps[]>(response) ?? [];
-    }
-  };
-
-  return useSWR(['/api/main/buses', campus], ([uri, campus]) => getHomeBuses(uri, campus));
 };
 
 export const useHomeMeal = () => {
