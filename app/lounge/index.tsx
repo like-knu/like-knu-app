@@ -6,6 +6,7 @@ import {
   useLoungeFeed
 } from '@/api/lounge';
 import LoungeComposer from '@/app/lounge/components/LoungeComposer';
+import NewItemsButton from '@/app/lounge/components/NewItemsButton';
 import PostCard from '@/app/lounge/components/PostCard';
 import ReplyCard from '@/app/lounge/components/ReplyCard';
 import { useReplyBell } from '@/utils/useReplyBell';
@@ -17,6 +18,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { Campuses } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
+import { useArrivedIds } from '@/utils/arrivedIds';
 import { withAlpha } from '@/utils/color';
 import { useDeviceId } from '@/utils/device';
 import { useLoungeActions } from '@/utils/loungeActions';
@@ -25,12 +27,14 @@ import { useBlockedLoungeAuthors, useSyncBlockedLoungeAuthors } from '@/utils/lo
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   RefreshControl,
@@ -38,9 +42,18 @@ import {
   TextInputInstance,
   View
 } from 'react-native';
+import Animated, {
+  FadeInDown,
+  FadeInUp,
+  LayoutAnimationConfig,
+  LinearTransition,
+  useReducedMotion
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const MAX_POST_LENGTH = 120;
+/** 맨 위로 보는 스크롤 거리 */
+const TOP_THRESHOLD = 16;
 
 const CAMPUS_FILTERS: { key: LoungeCampusFilter; label: string }[] = [
   { key: 'all', label: '전체' },
@@ -65,6 +78,13 @@ const LoungePage = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
   const isOpeningRef = useRef(false);
+  const listRef = useRef<FlatList>(null);
+  const isReducedMotion = useReducedMotion();
+  const [isAtTop, setIsAtTop] = useState(true);
+  /** 글이 다 바뀐 캠퍼스. 캠퍼스를 바꾸는 동안에는 글을 움직이지 않게 한다. */
+  const [settledFilter, setSettledFilter] = useState<LoungeCampusFilter | null>(null);
+  /** 아래쪽을 읽는 동안 올라와 아직 보지 못한 글 */
+  const [unseenPostIds, setUnseenPostIds] = useState<number[]>([]);
 
   const { data, error, isLoading, mutate } = useLoungeFeed(selectedFilter, deviceId);
   const { blockedAuthors } = useBlockedLoungeAuthors();
@@ -99,6 +119,35 @@ const LoungePage = () => {
     () => visiblePosts.filter((post) => post.postId !== visibleHotPost?.postId),
     [visiblePosts, visibleHotPost?.postId]
   );
+
+  const isFeedReady = Boolean(data) && !isLoading;
+  // 캠퍼스를 바꾼 직후에는 이전 캠퍼스의 글이 잠시 남아 있으므로 불러온 뒤부터 비교한다.
+  const arrivedPostIds = useArrivedIds(
+    useMemo(() => visiblePosts.map((post) => post.postId), [visiblePosts]),
+    selectedFilter,
+    isFeedReady
+  );
+
+  useEffect(() => {
+    if (isFeedReady) setSettledFilter(selectedFilter);
+  }, [isFeedReady, selectedFilter]);
+
+  useEffect(() => {
+    if (arrivedPostIds.size === 0 || isAtTop) return;
+    setUnseenPostIds((prev) => [...new Set([...prev, ...arrivedPostIds])]);
+    // 새로 올라온 순간에 맨 위였는지만 본다.
+  }, [arrivedPostIds]);
+
+  const unseenPostCount = listPosts.filter((post) => !post.isMine && unseenPostIds.includes(post.postId)).length;
+
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const nextIsAtTop = event.nativeEvent.contentOffset.y <= TOP_THRESHOLD;
+    if (nextIsAtTop === isAtTop) return;
+    setIsAtTop(nextIsAtTop);
+    if (nextIsAtTop) setUnseenPostIds([]);
+  };
+
+  const scrollToTop = (animated: boolean) => listRef.current?.scrollToOffset({ offset: 0, animated });
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -176,23 +225,31 @@ const LoungePage = () => {
         onToggleReaction={toggleReaction}
         onPressMore={openPostMenu}
       >
-        {latestReply && (
-          <View style={styles.repliesContainer}>
-            <ReplyCard reply={latestReply} numberOfLines={2} />
-            {post.replies.length > 1 && (
-              <Pressable
-                onPress={() => openPost(post, false)}
-                hitSlop={6}
-                accessibilityRole="button"
-                style={styles.allRepliesButton}
+        {/* 처음 보일 때는 두고, 새 답글로 바뀔 때만 움직인다. */}
+        <LayoutAnimationConfig skipEntering>
+          {latestReply && (
+            <View style={styles.repliesContainer}>
+              <Animated.View
+                key={latestReply.replyId}
+                entering={FadeInDown.duration(300)}
               >
-                <FontText fontWeight="600" style={[styles.allRepliesText, { color: palette.gray100 }]}>
-                  {`답글 ${post.replies.length}개 모두 보기`}
-                </FontText>
-              </Pressable>
-            )}
-          </View>
-        )}
+                <ReplyCard reply={latestReply} numberOfLines={2} />
+              </Animated.View>
+              {post.replies.length > 1 && (
+                <Pressable
+                  onPress={() => openPost(post, false)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  style={styles.allRepliesButton}
+                >
+                  <FontText fontWeight="600" style={[styles.allRepliesText, { color: palette.gray100 }]}>
+                    {`답글 ${post.replies.length}개 모두 보기`}
+                  </FontText>
+                </Pressable>
+              )}
+            </View>
+          )}
+        </LayoutAnimationConfig>
       </PostCard>
     );
   };
@@ -214,6 +271,8 @@ const LoungePage = () => {
                   onPress={() => {
                     if (Platform.OS === 'ios') Haptics.selectionAsync();
                     setSelectedFilter(filter.key);
+                    setUnseenPostIds([]);
+                    scrollToTop(false);
                   }}
                   style={[
                     styles.filterChip,
@@ -254,67 +313,88 @@ const LoungePage = () => {
             </Pressable>
           </View>
         ) : (
-          <FlatList
-            style={styles.flex}
-            data={listPosts}
-            keyExtractor={(item) => String(item.postId)}
-            renderItem={({ item }) => renderPostCard(item, false)}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefreshing}
-                onRefresh={onRefresh}
-                tintColor={palette.gray100}
-              />
-            }
-            ListHeaderComponent={
-              <View style={styles.listHeader}>
-                {todayQuestion && (
-                  <Pressable
-                    onPress={() => startAnswer(todayQuestion)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`오늘의 질문, ${todayQuestion.question}`}
-                    accessibilityHint="누르면 답을 쓸 수 있어요"
-                    style={({ pressed }) => [
-                      styles.questionCard,
-                      { backgroundColor: withAlpha(accentColor, theme === 'dark' ? 0.2 : 0.1), opacity: pressed ? 0.7 : 1 }
-                    ]}
-                  >
-                    <View style={styles.questionTextGroup}>
-                      <View style={styles.questionLabelRow}>
-                        <Emoji name="speech" size={16} />
-                        <FontText fontWeight="600" style={[styles.questionLabel, { color: accentColor }]}>
-                          오늘의 질문
+          <View style={styles.flex}>
+            <Animated.FlatList
+              ref={listRef}
+              style={styles.flex}
+              onScroll={handleScroll}
+              scrollEventThrottle={16}
+              // 맨 위에서는 새 글이 아래 글을 밀어내며 나타나고, 아래쪽을 읽는 중에는 읽던 위치를 지킨다.
+              itemLayoutAnimation={isAtTop && settledFilter === selectedFilter ? LinearTransition.duration(300) : undefined}
+              maintainVisibleContentPosition={isAtTop ? undefined : { minIndexForVisible: 0 }}
+              data={listPosts}
+              keyExtractor={(item) => String(item.postId)}
+              renderItem={({ item }) => (
+                <Animated.View
+                  entering={isAtTop && arrivedPostIds.has(item.postId) ? FadeInUp.duration(350) : undefined}
+                >
+                  {renderPostCard(item, false)}
+                </Animated.View>
+              )}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.listContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={isRefreshing}
+                  onRefresh={onRefresh}
+                  tintColor={palette.gray100}
+                />
+              }
+              ListHeaderComponent={
+                <View style={styles.listHeader}>
+                  {todayQuestion && (
+                    <Pressable
+                      onPress={() => startAnswer(todayQuestion)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`오늘의 질문, ${todayQuestion.question}`}
+                      accessibilityHint="누르면 답을 쓸 수 있어요"
+                      style={({ pressed }) => [
+                        styles.questionCard,
+                        { backgroundColor: withAlpha(accentColor, theme === 'dark' ? 0.2 : 0.1), opacity: pressed ? 0.7 : 1 }
+                      ]}
+                    >
+                      <View style={styles.questionTextGroup}>
+                        <View style={styles.questionLabelRow}>
+                          <Emoji name="speech" size={16} />
+                          <FontText fontWeight="600" style={[styles.questionLabel, { color: accentColor }]}>
+                            오늘의 질문
+                          </FontText>
+                        </View>
+                        <FontText fontWeight="600" style={[styles.questionText, { color: palette.contrast }]}>
+                          {todayQuestion.question}
                         </FontText>
                       </View>
-                      <FontText fontWeight="600" style={[styles.questionText, { color: palette.contrast }]}>
-                        {todayQuestion.question}
+                      <FontText fontWeight="600" style={[styles.questionAction, { color: accentColor }]}>
+                        답하기
                       </FontText>
-                    </View>
-                    <FontText fontWeight="600" style={[styles.questionAction, { color: accentColor }]}>
-                      답하기
-                    </FontText>
-                  </Pressable>
-                )}
-                {visibleHotPost && renderPostCard(visibleHotPost, true)}
-              </View>
-            }
-            ListEmptyComponent={
-              visibleHotPost ? undefined : (
-                <View style={styles.emptyState}>
-                  <FontText fontWeight="600" style={[styles.emptyTitle, { color: palette.gray100 }]}>
-                    아직 올라온 글이 없어요
-                  </FontText>
-                  <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
-                    {todayQuestion ? '오늘의 질문에 가장 먼저 답해보세요!' : '첫 한마디를 남겨보세요!'}
-                  </FontText>
+                    </Pressable>
+                  )}
+                  {visibleHotPost && renderPostCard(visibleHotPost, true)}
                 </View>
-              )
-            }
-          />
+              }
+              ListEmptyComponent={
+                visibleHotPost ? undefined : (
+                  <View style={styles.emptyState}>
+                    <FontText fontWeight="600" style={[styles.emptyTitle, { color: palette.gray100 }]}>
+                      아직 올라온 글이 없어요
+                    </FontText>
+                    <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
+                      {todayQuestion ? '오늘의 질문에 가장 먼저 답해보세요!' : '첫 한마디를 남겨보세요!'}
+                    </FontText>
+                  </View>
+                )
+              }
+            />
+            {unseenPostCount > 0 && (
+              <NewItemsButton
+                label={`새 글 ${unseenPostCount}개`}
+                direction="up"
+                onPress={() => scrollToTop(!isReducedMotion)}
+              />
+            )}
+          </View>
         )}
 
         <LoungeComposer
@@ -349,6 +429,8 @@ const LoungePage = () => {
           onSubmit={submitPost}
           onSubmitted={async (deviceId) => {
             setAnsweringQuestion(null);
+            // 방금 쓴 글은 맨 위에 있다.
+            scrollToTop(!isReducedMotion);
             await mutate();
             revalidateHomePreview();
             offerLoungeReplyPush(deviceId, turnOnReplyNotification).catch(() => {});

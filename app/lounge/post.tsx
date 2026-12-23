@@ -1,6 +1,7 @@
 import { createLoungeReply, fetchLoungeFeed, LoungeCampusFilter, LoungePostItem, useLoungeFeed } from '@/api/lounge';
 import { markNotificationAsRead, UNREAD_NOTIFICATION_KEY } from '@/api/notification';
 import LoungeComposer from '@/app/lounge/components/LoungeComposer';
+import NewItemsButton from '@/app/lounge/components/NewItemsButton';
 import PostCard from '@/app/lounge/components/PostCard';
 import ReplyCard from '@/app/lounge/components/ReplyCard';
 import { useReplyBell } from '@/utils/useReplyBell';
@@ -10,17 +11,20 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { Campuses } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
+import { useArrivedIds } from '@/utils/arrivedIds';
 import { withAlpha } from '@/utils/color';
 import { useDeviceId } from '@/utils/device';
 import { useLoungeActions } from '@/utils/loungeActions';
 import { offerLoungeReplyPush } from '@/utils/loungePush';
 import { useBlockedLoungeAuthors, useSyncBlockedLoungeAuthors } from '@/utils/loungeStorage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   RefreshControl,
@@ -30,6 +34,13 @@ import {
   TextInputInstance,
   View
 } from 'react-native';
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  LayoutAnimationConfig,
+  LinearTransition,
+  useReducedMotion
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSWRConfig } from 'swr';
 
@@ -38,6 +49,8 @@ const MAX_REPLY_LENGTH = 80;
 const REPLY_HIGHLIGHT_MS = 3_000;
 /** 강조할 답글 위로 남겨 둘 여백 */
 const HIGHLIGHT_TOP_MARGIN = 120;
+/** 맨 아래로 보는, 끝까지 남은 거리 */
+const BOTTOM_THRESHOLD = 40;
 /** 화면이 열리는 동안 키보드를 올리면 전환이 끊겨 보인다. */
 const FOCUS_DELAY_MS = 350;
 
@@ -66,7 +79,11 @@ const LoungePostContent = ({ postId, filter, focus, replyId, notificationId }: L
 
   const inputRef = useRef<TextInputInstance>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const shouldScrollToEndRef = useRef(false);
+  const isReducedMotion = useReducedMotion();
+  const metricsRef = useRef({ offset: 0, viewport: 0, content: 0 });
+  const isAtBottomRef = useRef(true);
+  /** 위쪽을 읽는 동안 달려 아직 보지 못한 답글 */
+  const [unseenReplyIds, setUnseenReplyIds] = useState<number[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [highlightedReplyId, setHighlightedReplyId] = useState<number | null>(replyId ? Number(replyId) : null);
   /** 답글로 찾은 글. 찾은 뒤에 그 답글이 삭제돼도 글은 계속 보여준다. */
@@ -145,6 +162,42 @@ const LoungePostContent = ({ postId, filter, focus, replyId, notificationId }: L
     return () => clearTimeout(timer);
   }, [highlightedReplyId, isPostVisible]);
 
+  const arrivedReplyIds = useArrivedIds(
+    useMemo(() => post?.replies.map((reply) => reply.replyId) ?? [], [post?.replies]),
+    String(foundPostId),
+    isPostVisible
+  );
+
+  const scrollToEnd = () => scrollRef.current?.scrollToEnd({ animated: !isReducedMotion });
+
+  const updateIsAtBottom = () => {
+    const { offset, viewport, content } = metricsRef.current;
+    isAtBottomRef.current = offset + viewport >= content - BOTTOM_THRESHOLD;
+    if (isAtBottomRef.current) setUnseenReplyIds((prev) => (prev.length > 0 ? [] : prev));
+  };
+
+  useEffect(() => {
+    if (arrivedReplyIds.size === 0) return;
+    const hasMyReply = post?.replies.some((reply) => reply.isMine && arrivedReplyIds.has(reply.replyId));
+    // 맨 아래를 보고 있었거나 내가 쓴 답글이면 따라 내려가고, 위쪽을 읽는 중이면 버튼으로 알린다.
+    if (hasMyReply || isAtBottomRef.current) {
+      const timer = setTimeout(scrollToEnd, 50);
+      return () => clearTimeout(timer);
+    }
+    setUnseenReplyIds((prev) => [...new Set([...prev, ...arrivedReplyIds])]);
+  }, [arrivedReplyIds]);
+
+  const unseenReplyCount = post?.replies.filter((reply) => unseenReplyIds.includes(reply.replyId)).length ?? 0;
+
+  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    metricsRef.current = {
+      offset: nativeEvent.contentOffset.y,
+      viewport: nativeEvent.layoutMeasurement.height,
+      content: nativeEvent.contentSize.height
+    };
+    updateIsAtBottom();
+  };
+
   const scrollToHighlighted = (event: LayoutChangeEvent) => {
     const y = Math.max(0, event.nativeEvent.layout.y - HIGHLIGHT_TOP_MARGIN);
     // 스크롤할 수 있는 전체 높이가 정해진 뒤에 이동한다.
@@ -158,7 +211,6 @@ const LoungePostContent = ({ postId, filter, focus, replyId, notificationId }: L
       item.postId === targetPostId && !item.replies.some(({ replyId }) => replyId === reply.replyId)
         ? { ...item, replies: [...item.replies, reply] }
         : item;
-    shouldScrollToEndRef.current = true;
     mutate(
       (current) =>
         current && {
@@ -215,58 +267,77 @@ const LoungePostContent = ({ postId, filter, focus, replyId, notificationId }: L
 
         {!post ? renderUnavailable() : (
           <>
-            <ScrollView
-              ref={scrollRef}
-              style={styles.flex}
-              contentContainerStyle={styles.content}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-              showsVerticalScrollIndicator={false}
-              onContentSizeChange={() => {
-                if (!shouldScrollToEndRef.current) return;
-                shouldScrollToEndRef.current = false;
-                scrollRef.current?.scrollToEnd({ animated: true });
-              }}
-              refreshControl={
-                <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={palette.gray100} />
-              }
-            >
-              <PostCard post={post} isPlain onToggleReaction={toggleReaction} onPressMore={openPostMenu} />
-              <View style={[styles.sectionBand, { backgroundColor: palette.background }]} />
+            <View style={styles.flex}>
+              <ScrollView
+                ref={scrollRef}
+                style={styles.flex}
+                contentContainerStyle={styles.content}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+                showsVerticalScrollIndicator={false}
+                onScroll={handleScroll}
+                scrollEventThrottle={16}
+                onLayout={({ nativeEvent }) => {
+                  metricsRef.current.viewport = nativeEvent.layout.height;
+                  updateIsAtBottom();
+                }}
+                onContentSizeChange={(_width, height) => {
+                  const isGrown = metricsRef.current.content > 0 && height > metricsRef.current.content;
+                  metricsRef.current.content = height;
+                  // 새 답글로 길어졌을 때는 길어지기 전에 맨 아래였는지를 그대로 둔다.
+                  if (!isGrown) updateIsAtBottom();
+                }}
+                refreshControl={
+                  <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={palette.gray100} />
+                }
+              >
+                <PostCard post={post} isPlain onToggleReaction={toggleReaction} onPressMore={openPostMenu} />
+                <View style={[styles.sectionBand, { backgroundColor: palette.background }]} />
 
-              {post.replies.length > 0 ? (
-                <FontText fontWeight="600" style={[styles.replyCountText, { color: palette.gray100 }]}>
-                  {`답글 ${post.replies.length}개`}
-                </FontText>
-              ) : (
-                <View style={styles.emptyState}>
-                  <FontText fontWeight="600" style={[styles.emptyTitle, { color: palette.gray100 }]}>
-                    아직 답글이 없어요
+                {post.replies.length > 0 ? (
+                  <FontText fontWeight="600" style={[styles.replyCountText, { color: palette.gray100 }]}>
+                    {`답글 ${post.replies.length}개`}
                   </FontText>
-                  <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
-                    첫 답글을 남겨보세요!
-                  </FontText>
-                </View>
+                ) : (
+                  <View style={styles.emptyState}>
+                    <FontText fontWeight="600" style={[styles.emptyTitle, { color: palette.gray100 }]}>
+                      아직 답글이 없어요
+                    </FontText>
+                    <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
+                      첫 답글을 남겨보세요!
+                    </FontText>
+                  </View>
+                )}
+
+                <LayoutAnimationConfig skipEntering>
+                  {post.replies.map((reply, index) => {
+                    const isHighlighted = reply.replyId === highlightedReplyId;
+                    return (
+                      <Animated.View
+                        key={reply.replyId}
+                        entering={FadeInDown.duration(350)}
+                        exiting={FadeOut.duration(200)}
+                        layout={LinearTransition.duration(250)}
+                        onLayout={isHighlighted ? scrollToHighlighted : undefined}
+                      >
+                        {index > 0 && <View style={[styles.divider, { backgroundColor: palette.gray300 }]} />}
+                        <ReplyCard
+                          reply={reply}
+                          isPlain
+                          backgroundColor={
+                            isHighlighted ? withAlpha(accentColor, theme === 'dark' ? 0.24 : 0.12) : palette.container
+                          }
+                          onPressMore={openReplyMenu}
+                        />
+                      </Animated.View>
+                    );
+                  })}
+                </LayoutAnimationConfig>
+              </ScrollView>
+              {unseenReplyCount > 0 && (
+                <NewItemsButton label={`새 답글 ${unseenReplyCount}개`} direction="down" onPress={scrollToEnd} />
               )}
-
-              {post.replies.map((reply, index) => {
-                const isHighlighted = reply.replyId === highlightedReplyId;
-                return (
-                  <Fragment key={reply.replyId}>
-                    {index > 0 && <View style={[styles.divider, { backgroundColor: palette.gray300 }]} />}
-                    <ReplyCard
-                      reply={reply}
-                      isPlain
-                      backgroundColor={
-                        isHighlighted ? withAlpha(accentColor, theme === 'dark' ? 0.24 : 0.12) : palette.container
-                      }
-                      onPressMore={openReplyMenu}
-                      onLayout={isHighlighted ? scrollToHighlighted : undefined}
-                    />
-                  </Fragment>
-                );
-              })}
-            </ScrollView>
+            </View>
 
             <LoungeComposer
               inputRef={inputRef}

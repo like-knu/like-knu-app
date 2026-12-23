@@ -6,7 +6,7 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { withAlpha } from '@/utils/color';
 import { formatLoungeRelativeTime } from '@/utils/loungeStorage';
-import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 interface ReplyCardProps {
   reply: LoungeReplyItem;
@@ -17,16 +17,14 @@ interface ReplyCardProps {
   isPlain?: boolean;
   /** 없으면 더보기 버튼을 보여주지 않는다. */
   onPressMore?: (reply: LoungeReplyItem) => void;
-  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
-const ReplyCard = ({ reply, backgroundColor, numberOfLines, isPlain = false, onPressMore, onLayout }: ReplyCardProps) => {
+const ReplyCard = ({ reply, backgroundColor, numberOfLines, isPlain = false, onPressMore }: ReplyCardProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
 
   return (
     <View
-      onLayout={onLayout}
       style={[
         styles.replyCard,
         { backgroundColor: backgroundColor ?? palette.background },
