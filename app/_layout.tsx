@@ -212,7 +212,7 @@ const Content = () => {
       if (data?.type === 'LOUNGE_REPLY' && data.targetId) {
         logEvent(getAnalytics(), 'lounge_reply_push_open');
         router.navigate({
-          pathname: '/lounge',
+          pathname: '/lounge/post',
           params: {
             replyId: data.targetId,
             notificationId: data.notificationId != null ? String(data.notificationId) : '',
@@ -298,6 +298,7 @@ const Content = () => {
           <Stack.Screen name="keyword/index" />
           <Stack.Screen name="library/index" />
           <Stack.Screen name="lounge/index" />
+          <Stack.Screen name="lounge/post" />
           <Stack.Screen name="meal-alarm/index" />
           <Stack.Screen name="notification" />
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />

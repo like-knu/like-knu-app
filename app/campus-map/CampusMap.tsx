@@ -12,8 +12,8 @@ import PageLayout from '@/common/components/PageLayout';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
-import { Campuses, campusName } from '@/constants/campus';
-import colors, { campusColors } from '@/constants/colors';
+import { Campuses } from '@/constants/campus';
+import colors from '@/constants/colors';
 import { fontName } from '@/constants/fonts';
 import { filterFacilities, matchesFilter, PLACE_FILTERS, PlaceFilter } from '@/constants/placeFilters';
 import { Place, PlaceFacility } from '@/types/campusMapTypes';
@@ -76,12 +76,8 @@ const CampusMap = () => {
   return (
     <PageLayout edges={['top']}>
       <BackHeader
-        title={
-          <FontText fontWeight="600" style={[styles.title, { color: campusColors[campus] }]}>
-            {campusName[campus].name}
-          </FontText>
-        }
-        button={<CampusSwitch handleSelectCampus={changeCampus} />}
+        title="캠퍼스 맵"
+        button={<CampusSwitch campus={campus} handleSelectCampus={changeCampus} />}
       />
       <View style={styles.searchWrapper}>
         <View style={[styles.searchBox, { backgroundColor: palette.background }]}>
@@ -161,9 +157,6 @@ const CampusMap = () => {
 export default CampusMap;
 
 const styles = StyleSheet.create({
-  title: {
-    fontSize: 20
-  },
   searchWrapper: {
     paddingHorizontal: 20,
     paddingBottom: 12

@@ -34,9 +34,9 @@ export const FEATURE_SECTIONS: { title: string; features: Feature[] }[] = [
     title: '캠퍼스 생활',
     features: [
       CAMPUS_MAP,
+      { name: '라운지', Icon: SpeechEmoji, href: '/lounge', isNew: true },
       RESTAURANT_MAP,
-      UNIV_CLUB,
-      { name: '라운지', Icon: SpeechEmoji, href: '/lounge' }
+      UNIV_CLUB
     ]
   },
   {
