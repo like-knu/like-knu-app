@@ -141,7 +141,9 @@ const LoungePage = () => {
   const accentColor = campus ? campusColors[campus] : palette.blue;
   const maxLength = replyTarget ? MAX_REPLY_LENGTH : MAX_POST_LENGTH;
   const todayQuestion = data?.todayQuestion;
-  const canSubmit = Boolean(draft.trim()) && !isSubmitting;
+  // 글을 쓰다가 답글로 바꾸면 이미 쓴 내용이 답글 글자 수를 넘을 수 있다.
+  const isOverLimit = draft.length > maxLength;
+  const canSubmit = Boolean(draft.trim()) && !isOverLimit && !isSubmitting;
 
   useEffect(() => {
     getLoungeTermsAccepted().then(setTermsAccepted);
@@ -815,10 +817,7 @@ const LoungePage = () => {
 
   return (
     <View style={[styles.root, { paddingTop: top, backgroundColor: palette.background }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <BackHeader title="캠퍼스 라운지" button={notificationButton} />
 
         <View style={styles.filterSection}>
@@ -1017,7 +1016,7 @@ const LoungePage = () => {
                 allowFontScaling={false}
               />
               {draft.length > 0 && (
-                <FontText style={[styles.charCounter, { color: palette.gray200 }]}>
+                <FontText style={[styles.charCounter, { color: isOverLimit ? palette.red : palette.gray200 }]}>
                   {`${draft.length}/${maxLength}`}
                 </FontText>
               )}
