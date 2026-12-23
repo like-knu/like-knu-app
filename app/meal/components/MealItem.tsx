@@ -44,17 +44,29 @@ const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
     outputRange: [closedHeight, expandedHeight, expandedHeight]
   });
 
+  const arrowRotation = animatedHeight.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '180deg']
+  });
+
   return (
     <Animated.View style={[styles.container, {
       backgroundColor: colors[theme].gray300,
       maxHeight: interpolatedHeight
     }]}>
-      <Pressable style={styles.pressable} onPress={handleOnPress}>
+      <Pressable
+        style={styles.pressable}
+        onPress={handleOnPress}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+      >
         <View style={styles.header}>
           <MealTypeItem mealType={menu.mealType} />
           <OperatingTimeItem operatingTime={menu.operatingTime} isToday={isToday} />
         </View>
-        <ArrowDownIcon width={24} height={24} fill={colors[theme].gray200} />
+        <Animated.View style={{ transform: [{ rotate: arrowRotation }] }}>
+          <ArrowDownIcon width={24} height={24} fill={colors[theme].gray200} />
+        </Animated.View>
       </Pressable>
       <View onLayout={onContentLayout}>
         <MenusItem menus={menu.menus} />
