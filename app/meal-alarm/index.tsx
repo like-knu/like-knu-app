@@ -99,6 +99,18 @@ const MealAlarmPage = () => {
     }
   };
 
+  const canSubscribe = (cafeteria?: CafeteriaProps) => (cafeteria?.alarmMealTypes?.length ?? 0) > 0;
+  // 보고 있던 식당에서 알림을 받을 수 없으면 받을 수 있는 식당으로 시작한다.
+  const cafeteriaToSubscribe = canSubscribe(selectedCafeteria) ? selectedCafeteria : options.find(canSubscribe);
+
+  const handleToggleAll = (value: boolean) => {
+    const cafeteria = value ? cafeteriaToSubscribe : selectedCafeteria;
+    if (!cafeteria) return;
+    // 껐다가 다시 켜도 같은 식당으로 시작하도록 기억해 둔다.
+    setPickedCafeteriaId(cafeteria.cafeteriaId);
+    save(cafeteria, value ? cafeteria.alarmMealTypes ?? [] : [], value);
+  };
+
   const handleToggle = (type: AlarmMealType, value: boolean) => {
     if (!selectedCafeteria) return;
     const nextTypes = value
@@ -110,9 +122,8 @@ const MealAlarmPage = () => {
   };
 
   const handleSelectCafeteria = (cafeteria: CafeteriaProps) => {
-    if (isSaving) return;
+    if (isSaving || cafeteria.cafeteriaId === alarm?.cafeteriaId) return;
     setPickedCafeteriaId(cafeteria.cafeteriaId);
-    if (!isSubscribed || cafeteria.cafeteriaId === alarm?.cafeteriaId) return;
 
     const available = cafeteria.alarmMealTypes ?? [];
     const kept = enabledMealTypes.filter((type) => available.includes(type));
@@ -139,57 +150,73 @@ const MealAlarmPage = () => {
             선택한 식당의 오늘 메뉴를 점심, 저녁 시간 전에 알려드려요. 등록된 메뉴가 없는 날에는 알림이 오지 않아요.
           </FontText>
 
-          <FontText fontWeight="600" style={styles.sectionTitle}>식당</FontText>
-          <View style={styles.chipContainer}>
-            {options.map((cafeteria) => {
-              const isSelected = cafeteria.cafeteriaId === selectedCafeteria?.cafeteriaId;
-              return (
-                <Pressable
-                  key={cafeteria.cafeteriaId}
-                  onPress={() => handleSelectCafeteria(cafeteria)}
-                  disabled={isSaving}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected, disabled: isSaving }}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: isSelected ? palette.blue : palette.background,
-                      borderColor: isSelected ? palette.blue : palette.gray300
-                    }
-                  ]}
-                >
-                  <FontText
-                    fontWeight="600"
-                    style={[styles.chipText, { color: isSelected ? '#FFFFFF' : palette.contrast }]}
-                  >
-                    {cafeteria.cafeteriaName}
-                  </FontText>
-                </Pressable>
-              );
-            })}
+          <View style={[styles.mealRow, styles.mainRow]}>
+            <FontText fontWeight="600" style={styles.mealLabel}>식당메뉴 알림 받기</FontText>
+            <Switch
+              value={isSubscribed}
+              onValueChange={handleToggleAll}
+              disabled={isSaving || !deviceId || (!isSubscribed && !cafeteriaToSubscribe)}
+              accessibilityLabel="식당메뉴 알림 받기"
+              trackColor={{ true: palette.blue, false: palette.gray200 }}
+            />
           </View>
 
-          <FontText fontWeight="600" style={styles.sectionTitle}>알림 받을 시간</FontText>
-          {MEAL_OPTIONS.map(({ type, label, time }) => {
-            const isAvailable = selectedCafeteria?.alarmMealTypes?.includes(type) ?? false;
-            return (
-              <View key={type} style={[styles.mealRow, { opacity: isAvailable ? 1 : 0.4 }]}>
-                <View>
-                  <FontText fontWeight="500" style={styles.mealLabel}>{label}</FontText>
-                  <FontText style={[styles.mealTime, { color: palette.gray100 }]}>
-                    {isAvailable ? `매일 ${time}` : `${label}을 제공하지 않는 식당이에요`}
-                  </FontText>
-                </View>
-                <Switch
-                  value={isAvailable && enabledMealTypes.includes(type)}
-                  onValueChange={(value) => handleToggle(type, value)}
-                  disabled={!isAvailable || isSaving || !deviceId}
-                  accessibilityLabel={`${label} 알림`}
-                  trackColor={{ true: palette.blue, false: palette.gray200 }}
-                />
+          {isSubscribed && (
+            <>
+              <FontText fontWeight="600" style={styles.sectionTitle}>식당</FontText>
+              <View style={styles.chipContainer}>
+                {options.map((cafeteria) => {
+                  const isSelected = cafeteria.cafeteriaId === selectedCafeteria?.cafeteriaId;
+                  return (
+                    <Pressable
+                      key={cafeteria.cafeteriaId}
+                      onPress={() => handleSelectCafeteria(cafeteria)}
+                      disabled={isSaving || !canSubscribe(cafeteria)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isSelected, disabled: isSaving || !canSubscribe(cafeteria) }}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: isSelected ? palette.blue : palette.background,
+                          borderColor: isSelected ? palette.blue : palette.gray300,
+                          opacity: canSubscribe(cafeteria) ? 1 : 0.4
+                        }
+                      ]}
+                    >
+                      <FontText
+                        fontWeight="600"
+                        style={[styles.chipText, { color: isSelected ? '#FFFFFF' : palette.contrast }]}
+                      >
+                        {cafeteria.cafeteriaName}
+                      </FontText>
+                    </Pressable>
+                  );
+                })}
               </View>
-            );
-          })}
+
+              <FontText fontWeight="600" style={styles.sectionTitle}>알림 받을 시간</FontText>
+              {MEAL_OPTIONS.map(({ type, label, time }) => {
+                const isAvailable = selectedCafeteria?.alarmMealTypes?.includes(type) ?? false;
+                return (
+                  <View key={type} style={[styles.mealRow, { opacity: isAvailable ? 1 : 0.4 }]}>
+                    <View>
+                      <FontText fontWeight="500" style={styles.mealLabel}>{label}</FontText>
+                      <FontText style={[styles.mealTime, { color: palette.gray100 }]}>
+                        {isAvailable ? `매일 ${time}` : `${label}을 제공하지 않는 식당이에요`}
+                      </FontText>
+                    </View>
+                    <Switch
+                      value={isAvailable && enabledMealTypes.includes(type)}
+                      onValueChange={(value) => handleToggle(type, value)}
+                      disabled={!isAvailable || isSaving || !deviceId}
+                      accessibilityLabel={`${label} 알림`}
+                      trackColor={{ true: palette.blue, false: palette.gray200 }}
+                    />
+                  </View>
+                );
+              })}
+            </>
+          )}
 
           {isSubscribed && !isPermissionGranted && (
             <Pressable
@@ -247,6 +274,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12
+  },
+  mainRow: {
+    marginTop: 12
   },
   mealLabel: {
     fontSize: 17

@@ -3,6 +3,7 @@ import { useMealAlarm } from '@/api/mealAlarm';
 import CafeteriasSelector from '@/app/meal/components/CafeteriasSelector';
 import MealReportModal from '@/app/meal/components/MealReportModal';
 import MealView from '@/app/meal/components/MealView';
+import BellSlashIcon from '@/assets/icons/bell-slash.svg';
 import BellIcon from '@/assets/icons/bell.svg';
 import PinAngleIcon from '@/assets/icons/pin-angle.svg';
 import MealBannerAd from '@/common/ads/MealBannerAd';
@@ -35,6 +36,7 @@ const Meal = () => {
   const router = useRouter();
   const { data: mealAlarm } = useMealAlarm();
   const isAlarmOn = (mealAlarm?.mealTypes.length ?? 0) > 0;
+  const AlarmIcon = isAlarmOn ? BellIcon : BellSlashIcon;
   const { cafeteriaId: targetCafeteriaId, at: targetAt } = useLocalSearchParams<{ cafeteriaId?: string; at?: string }>();
   const handledTargetAtRef = useRef<string | null>(null);
 
@@ -77,12 +79,14 @@ const Meal = () => {
         <TabTitle title="식당메뉴" />
         {/* 알림은 식당 한 곳만 받을 수 있어, 식당마다 켜는 것으로 보이지 않게 식당 선택 줄과 떨어뜨린다. */}
         <AnimatedPressable
-          style={{ padding: 8 }}
+          // 설정을 불러오기 전에는 꺼진 것으로 오해하지 않도록 자리만 두고 표시하지 않는다.
+          style={{ padding: 8, opacity: mealAlarm ? 1 : 0 }}
+          disabled={!mealAlarm}
           animatedViewStyle={{ borderRadius: 8, marginRight: -8 }}
           onPress={openAlarm}
           accessibilityLabel={`식당메뉴 알림 설정, ${isAlarmOn ? '켜짐' : '꺼짐'}`}
         >
-          <BellIcon width={22} height={22} fill={isAlarmOn ? colors[theme].blue : colors[theme].gray200} />
+          <AlarmIcon width={22} height={22} fill={isAlarmOn ? colors[theme].blue : colors[theme].gray200} />
         </AnimatedPressable>
       </TabHeader>
       <MealBannerAd />
