@@ -6,24 +6,18 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { AnnouncementProps } from '@/types/announcementType';
 import { useIsAnnouncementRead } from '@/utils/announcementStorage';
+import { useBookmark } from '@/utils/bookmark';
 import { shareAnnouncement } from '@/utils/share';
 import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps }) => {
   const { theme } = useTheme();
   const router = useRouter();
   const isRead = useIsAnnouncementRead(announcement.announcementId);
-  const [isBookmark, setIsBookmark] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (announcement) {
-      setIsBookmark(announcement.isBookmarked);
-    }
-  }, [announcement]);
+  const { isBookmarked } = useBookmark(announcement.announcementId, announcement.isBookmarked);
 
   const handlePress = () => {
     logSelectContent(getAnalytics(), {
@@ -37,7 +31,7 @@ const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps })
         url: announcement.announcementUrl,
         id: announcement.announcementId,
         title: announcement.announcementTitle,
-        isBookmark: String(isBookmark),
+        isBookmark: String(isBookmarked),
         isAd: String(announcement.isAd),
       }
     });
@@ -50,10 +44,6 @@ const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps })
       url: announcement.announcementUrl,
       title: announcement.announcementTitle
     });
-  };
-
-  const handleChangeBookmark = (isBookmark: boolean) => {
-    setIsBookmark(isBookmark);
   };
 
   return (
@@ -94,8 +84,7 @@ const AnnouncementItem = ({ announcement }: { announcement: AnnouncementProps })
                     }}>광고</FontText>
           : <BookmarkItem
             announcementId={announcement.announcementId}
-            isBookmarked={isBookmark}
-            handleChange={handleChangeBookmark}
+            isBookmarked={announcement.isBookmarked}
           />
         }
       </View>

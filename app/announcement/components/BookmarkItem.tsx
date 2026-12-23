@@ -1,46 +1,36 @@
-import { addBookmark, removeBookmark } from '@/api/announcement';
 import BookmarkIcon from '@/assets/icons/bookmark-fill.svg';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
-import { useDeviceId } from '@/utils/device';
-import { useEffect, useState } from 'react';
+import { useBookmark } from '@/utils/bookmark';
+import { showToast } from '@/utils/toast';
 import { Pressable } from 'react-native';
 
 export interface BookmarkItemProps {
   announcementId: string;
   isBookmarked: boolean;
-  handleChange?: (isBookmark: boolean) => void;
 }
 
-const BookmarkItem = ({ announcementId, isBookmarked, handleChange }: BookmarkItemProps) => {
+const BookmarkItem = ({ announcementId, isBookmarked: initialValue }: BookmarkItemProps) => {
   const { theme } = useTheme();
-  const { deviceId } = useDeviceId();
-  const [isBookmark, setIsBookmark] = useState<boolean>(false);
-  const fill = isBookmark ? colors[theme].blue : colors[theme].gray300;
+  const { isBookmarked, isSaving, change } = useBookmark(announcementId, initialValue);
 
-  useEffect(() => {
-    setIsBookmark(isBookmarked);
-  }, [isBookmarked]);
-
-  const changeBookmark = () => {
-    if (announcementId) {
-      if (isBookmark) {
-        removeBookmark(announcementId, deviceId!);
-      } else {
-        addBookmark(announcementId, deviceId!);
-      }
+  const handlePress = async () => {
+    const next = !isBookmarked;
+    if (!(await change(next))) {
+      showToast(next ? '북마크에 추가하지 못했어요.' : '북마크에서 삭제하지 못했어요.', theme);
     }
-
-    if (handleChange) {
-      handleChange(!isBookmark);
-    }
-
-    setIsBookmark(!isBookmark);
   };
 
   return (
-    <Pressable style={{padding: 4}} onPress={changeBookmark}>
-      <BookmarkIcon width={24} height={24} fill={fill} />
+    <Pressable
+      style={{ padding: 4 }}
+      onPress={handlePress}
+      disabled={isSaving}
+      accessibilityRole="button"
+      accessibilityLabel="북마크"
+      accessibilityState={{ selected: isBookmarked, disabled: isSaving }}
+    >
+      <BookmarkIcon width={24} height={24} fill={isBookmarked ? colors[theme].blue : colors[theme].gray300} />
     </Pressable>
   );
 };

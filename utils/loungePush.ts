@@ -16,7 +16,9 @@ export const useLoungeReplyNotification = () => {
   const { deviceId } = useDeviceId();
   const { data, mutate } = useLoungeNotification();
   const [isPermissionGranted, setIsPermissionGranted] = useState<boolean | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  // 저장하는 동안 보여줄 값. 서버가 느려도 누른 값이 바로 보이게 한다.
+  const [pendingTurnOn, setPendingTurnOn] = useState<boolean | null>(null);
+  const isSaving = pendingTurnOn !== null;
 
   const syncPermission = useCallback(() => {
     Notifications.getPermissionsAsync()
@@ -36,7 +38,7 @@ export const useLoungeReplyNotification = () => {
   /** 설정을 바꿨으면 true. 권한을 받지 못했거나 저장하지 못했으면 false */
   const change = async (turnOn: boolean): Promise<boolean> => {
     if (!deviceId || isSaving) return false;
-    setIsSaving(true);
+    setPendingTurnOn(turnOn);
     try {
       if (turnOn) {
         if (!(await enablePushNotifications(deviceId))) return false;
@@ -46,18 +48,20 @@ export const useLoungeReplyNotification = () => {
       await mutate(updated, { revalidate: false });
       return true;
     } catch {
+      // 응답만 늦고 저장은 됐을 수 있어 실제 값을 확인한다.
+      const actual = await mutate().catch(() => undefined);
+      if (actual?.turnOn === turnOn) return true;
       Alert.alert('오류', '알림 설정을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      mutate();
       return false;
     } finally {
-      setIsSaving(false);
+      setPendingTurnOn(null);
     }
   };
 
   return {
     isLoaded: data !== undefined && isPermissionGranted !== null,
     // 권한이 없으면 푸시를 받을 수 없으므로 꺼진 것으로 본다.
-    isOn: Boolean(data?.turnOn && isPermissionGranted),
+    isOn: pendingTurnOn ?? Boolean(data?.turnOn && isPermissionGranted),
     isSaving,
     change
   };

@@ -98,7 +98,7 @@ const Content = () => {
   const { isUpdatePending } = Updates.useUpdates();
   const hasHiddenSplashRef = useRef(false);
   const [isSplashHidden, setIsSplashHidden] = useState(false);
-  const [isServerUnreachable, setIsServerUnreachable] = useState(false);
+  const [connectionMessage, setConnectionMessage] = useState<string | null>(null);
   const hasInitializedAdsRef = useRef(false);
   const lastLoggedPathnameRef = useRef<string | null>(null);
   const { isLoading: isInitializingDevice } = useInitializeDevice();
@@ -121,19 +121,21 @@ const Content = () => {
     checkServerStatusWithRetry().then((status) => {
       if (status === 'maintenance') {
         router.replace('/maintenance');
+      } else if (status === 'timeout') {
+        setConnectionMessage('서버 응답이 늦어지고 있어요.\n잠시만 기다려 주세요.');
       } else if (status === 'unreachable') {
-        setIsServerUnreachable(true);
+        setConnectionMessage('인터넷 연결을 확인해 주세요.');
       }
     });
   }, [isReady]);
 
-  // 기기의 연결 문제일 수 있으므로 앱을 막지 않고 알리기만 한다. 각 화면은 연결되면 다시 불러온다.
+  // 일시적인 문제일 수 있으므로 앱을 막지 않고 알리기만 한다. 각 화면은 연결되면 다시 불러온다.
   // 스플래시에 가려지지 않도록 닫힌 뒤에 띄운다.
   useEffect(() => {
-    if (!isServerUnreachable || !isSplashHidden) return;
-    showToast('인터넷 연결을 확인해 주세요.', theme);
-    setIsServerUnreachable(false);
-  }, [isServerUnreachable, isSplashHidden]);
+    if (!connectionMessage || !isSplashHidden) return;
+    showToast(connectionMessage, theme);
+    setConnectionMessage(null);
+  }, [connectionMessage, isSplashHidden]);
 
   useEffect(() => {
     if (!isSplashHidden || hasInitializedAdsRef.current) return;

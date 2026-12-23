@@ -47,6 +47,7 @@ const MaintenancePage = () => {
   const handleRetry = async () => {
     const status = await check();
     if (status === 'maintenance') showToast('아직 점검 중이에요.', theme);
+    if (status === 'timeout') showToast('서버에 연결하지 못했어요.\n잠시 후 다시 시도해 주세요.', theme);
     if (status === 'unreachable') showToast('인터넷 연결을 확인해 주세요.', theme);
   };
 

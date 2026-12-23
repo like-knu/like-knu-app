@@ -358,6 +358,8 @@ const LoungePage = () => {
       revalidateHomePreview();
       offerLoungeReplyPush(deviceId, () => changeReplyNotification(true)).catch(() => {});
     } catch (err) {
+      // 응답만 늦고 등록은 됐을 수 있어, 다시 쓰기 전에 확인할 수 있게 목록을 불러온다.
+      mutate();
       Alert.alert('등록 실패', extractLoungeErrorMessage(err, '잠시 후 다시 시도해 주세요.'));
     } finally {
       setIsSubmitting(false);

@@ -1,17 +1,19 @@
 import { useCafeterias } from '@/api/meal';
-import { updateMealAlarm, useMealAlarm } from '@/api/mealAlarm';
+import { MealAlarm, updateMealAlarm, useMealAlarm } from '@/api/mealAlarm';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
+import SavingIndicator from '@/common/components/SavingIndicator';
 import { useFavoriteCafeteria } from '@/common/contexts/FavoriteContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { AlarmMealType, CafeteriaProps } from '@/types/mealTypes';
 import { useDeviceId } from '@/utils/device';
+import { isSameSet } from '@/utils/data';
 import { enablePushNotifications } from '@/utils/pushToken';
 import * as Notifications from 'expo-notifications';
 import { useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -36,29 +38,34 @@ const MealAlarmPage = () => {
   const { favoriteCafeteria } = useFavoriteCafeteria();
   const { cafeteriaId: initialCafeteriaId } = useLocalSearchParams<{ cafeteriaId?: string }>();
   const { data: cafeterias, error: cafeteriasError } = useCafeterias();
-  const { data: alarm, error: alarmError, mutate } = useMealAlarm();
+  const { data: savedAlarm, error: alarmError, mutate } = useMealAlarm();
   const [pickedCafeteriaId, setPickedCafeteriaId] = useState<string | null>(initialCafeteriaId ?? null);
-  const [isSaving, setIsSaving] = useState(false);
+  // 저장하는 동안 보여줄 설정. 서버가 느려도 누른 값이 바로 보이게 한다.
+  const [pendingAlarm, setPendingAlarm] = useState<MealAlarm | null>(null);
+  const isSaving = pendingAlarm !== null;
+  const alarm = pendingAlarm ?? savedAlarm;
   const [isPermissionGranted, setIsPermissionGranted] = useState(true);
 
   const enabledMealTypes = alarm?.mealTypes ?? [];
   const isSubscribed = enabledMealTypes.length > 0;
 
   // 캠퍼스를 바꿔 구독 중인 식당이 목록에 없더라도 무엇을 받고 있는지 보이도록 앞에 추가한다.
+  const subscribedOutsideRef = useRef<CafeteriaProps | null>(null);
   const options = useMemo<CafeteriaProps[]>(() => {
     const list = cafeterias ?? [];
-    if (!alarm?.cafeteriaId || list.some((item) => item.cafeteriaId === alarm.cafeteriaId)) {
+    if (!savedAlarm?.cafeteriaId || list.some((item) => item.cafeteriaId === savedAlarm.cafeteriaId)) {
       return list;
     }
-    return [
-      {
-        cafeteriaId: alarm.cafeteriaId,
-        cafeteriaName: alarm.cafeteriaName ?? '',
-        alarmMealTypes: alarm.mealTypes
-      },
-      ...list
-    ];
-  }, [cafeterias, alarm]);
+    // 이 식당이 제공하는 끼니는 받던 알림으로만 알 수 있다. 하나를 꺼도 다시 켤 수 있게 처음 값을 유지한다.
+    if (subscribedOutsideRef.current?.cafeteriaId !== savedAlarm.cafeteriaId) {
+      subscribedOutsideRef.current = {
+        cafeteriaId: savedAlarm.cafeteriaId,
+        cafeteriaName: savedAlarm.cafeteriaName ?? '',
+        alarmMealTypes: savedAlarm.mealTypes
+      };
+    }
+    return [subscribedOutsideRef.current, ...list];
+  }, [cafeterias, savedAlarm]);
 
   const selectedCafeteria = useMemo(() => {
     const find = (id?: string | null) => options.find((item) => item.cafeteriaId === id);
@@ -86,16 +93,26 @@ const MealAlarmPage = () => {
 
   const save = async (cafeteria: CafeteriaProps, mealTypes: AlarmMealType[], needsPushToken: boolean) => {
     if (!deviceId || isSaving) return;
-    setIsSaving(true);
+    setPendingAlarm({
+      cafeteriaId: mealTypes.length > 0 ? cafeteria.cafeteriaId : null,
+      cafeteriaName: mealTypes.length > 0 ? cafeteria.cafeteriaName : null,
+      mealTypes
+    });
     try {
       if (needsPushToken && !(await ensurePushToken(deviceId))) return;
       const updated = await updateMealAlarm(deviceId, cafeteria.cafeteriaId, mealTypes);
       await mutate(updated, { revalidate: false });
     } catch {
-      Alert.alert('오류', '알림 설정을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      mutate();
+      // 응답만 늦고 저장은 됐을 수 있어 실제 값을 확인한다.
+      const actual = await mutate().catch(() => undefined);
+      const isSaved = actual !== undefined
+        && isSameSet(actual.mealTypes, mealTypes)
+        && (mealTypes.length === 0 || actual.cafeteriaId === cafeteria.cafeteriaId);
+      if (!isSaved) {
+        Alert.alert('오류', '알림 설정을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
     } finally {
-      setIsSaving(false);
+      setPendingAlarm(null);
     }
   };
 
@@ -151,7 +168,8 @@ const MealAlarmPage = () => {
           </FontText>
 
           <View style={[styles.mealRow, styles.mainRow]}>
-            <FontText fontWeight="600" style={styles.mealLabel}>식당메뉴 알림 받기</FontText>
+            <FontText fontWeight="600" style={[styles.mealLabel, styles.mainLabel]}>식당메뉴 알림 받기</FontText>
+            <SavingIndicator isSaving={isSaving} />
             <Switch
               value={isSubscribed}
               onValueChange={handleToggleAll}
@@ -277,6 +295,9 @@ const styles = StyleSheet.create({
   },
   mainRow: {
     marginTop: 12
+  },
+  mainLabel: {
+    flex: 1
   },
   mealLabel: {
     fontSize: 17

@@ -3,9 +3,10 @@ import { API_URL } from '@/utils/http';
 /**
  * - ok: 정상
  * - maintenance: 서버가 오류로 응답함
- * - unreachable: 서버의 응답을 받지 못함. 대부분 기기의 인터넷 연결 문제다.
+ * - timeout: 서버가 제한 시간 안에 응답하지 않음
+ * - unreachable: 서버에 연결하지 못함. 대부분 기기의 인터넷 연결 문제다.
  */
-export type ServerStatus = 'ok' | 'maintenance' | 'unreachable';
+export type ServerStatus = 'ok' | 'maintenance' | 'timeout' | 'unreachable';
 
 const REQUEST_TIMEOUT_MS = 8_000;
 const RECHECK_DELAY_MS = 1_500;
@@ -20,7 +21,7 @@ export const checkServerStatus = async (): Promise<ServerStatus> => {
     const body = await response.json();
     return body?.status === 'UP' ? 'ok' : 'unreachable';
   } catch {
-    return 'unreachable';
+    return controller.signal.aborted ? 'timeout' : 'unreachable';
   } finally {
     clearTimeout(timer);
   }

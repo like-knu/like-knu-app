@@ -6,6 +6,7 @@ import {
 import { addKeyword, KeywordResponse, removeKeyword, useKeywords } from '@/api/keyword';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
+import SavingIndicator from '@/common/components/SavingIndicator';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
@@ -46,6 +47,8 @@ const KeywordPage = () => {
   // 저장하는 동안 토글에 표시할 값. 누른 값을 바로 반영하지 않으면 토글이 이전 값으로 되돌아가 저장된 설정과 어긋날 수 있다.
   const [pendingTurnOn, setPendingTurnOn] = useState<boolean | null>(null);
   const toggling = pendingTurnOn !== null;
+  const [addingKeywords, setAddingKeywords] = useState<KeywordResponse[]>([]);
+  const [removingKeywords, setRemovingKeywords] = useState<string[]>([]);
   const [permissionGranted, setPermissionGranted] = useState(true);
   const [seededTurnOn, setSeededTurnOn] = useState<boolean | null>(null);
   const [seededKeywords, setSeededKeywords] = useState<KeywordResponse[] | null>(null);
@@ -55,9 +58,15 @@ const KeywordPage = () => {
     statusData?.turnOn !== undefined ? statusData.turnOn : seededTurnOn;
   const turnOn = resolvedTurnOn ?? false;
   const isStatusReady = resolvedTurnOn !== null;
+  const isOn = pendingTurnOn ?? turnOn;
 
   const resolvedKeywords = keywordsData ?? seededKeywords;
-  const keywords = resolvedKeywords ?? [];
+  const savedKeywords = resolvedKeywords ?? [];
+  // 저장 중인 추가와 삭제를 바로 반영해 보여준다.
+  const keywords = [
+    ...savedKeywords.filter(({ keyword }) => !removingKeywords.includes(keyword)),
+    ...addingKeywords.filter(({ keyword }) => !savedKeywords.some((saved) => saved.keyword === keyword))
+  ];
   const isKeywordsReady = resolvedKeywords !== null && resolvedKeywords !== undefined;
 
   useEffect(() => {
@@ -145,13 +154,14 @@ const KeywordPage = () => {
           await storeData('expoPushToken', token);
         }
       }
-      await mutateStatus({ turnOn: value }, { revalidate: false });
       await updateNotificationStatus(deviceId, value);
-      await mutateStatus();
-      await syncPushState();
+      await mutateStatus({ turnOn: value }, { revalidate: false });
     } catch {
-      Alert.alert('오류', '알림 설정을 변경하지 못했어요.');
-      await mutateStatus();
+      // 응답만 늦고 저장은 됐을 수 있어 실제 값을 확인한다.
+      const actual = await mutateStatus().catch(() => undefined);
+      if (actual?.turnOn !== value) {
+        Alert.alert('오류', '알림 설정을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
     } finally {
       setPendingTurnOn(null);
     }
@@ -174,47 +184,54 @@ const KeywordPage = () => {
       return;
     }
 
-    const newKeyword: KeywordResponse = {
-      keyword: normalized,
-      createdAt: new Date().toISOString()
-    };
+    if (removingKeywords.includes(normalized)) {
+      Alert.alert('삭제 중인 키워드예요', '잠시 후 다시 추가해 주세요.');
+      return;
+    }
 
-    mutateKeywords(
-      (current) => {
-        if (current?.some((k) => k.keyword === normalized)) return current;
-        return [...(current ?? []), newKeyword];
-      },
-      { revalidate: false }
-    );
     setInput('');
     Keyboard.dismiss();
-
-    addKeyword(deviceId, normalized).catch((e: any) => {
-      mutateKeywords(
-        (current) => current?.filter((k) => k.keyword !== normalized),
-        { revalidate: false }
-      );
-      const message = extractErrorMessage(e, '키워드를 추가하지 못했어요.');
-      Alert.alert('오류', message);
-    });
+    saveNewKeyword(deviceId, { keyword: normalized, createdAt: new Date().toISOString() });
   };
 
-  const handleRemove = (keyword: KeywordResponse) => {
-    if (!deviceId) return;
-
-    mutateKeywords(
-      (current) => current?.filter((k) => k.keyword !== keyword.keyword),
-      { revalidate: false }
-    );
-
-    removeKeyword(deviceId, keyword.keyword).catch((e: any) => {
-      mutateKeywords(
-        (current) => [...(current ?? []), keyword],
+  const saveNewKeyword = async (deviceId: string, added: KeywordResponse) => {
+    setAddingKeywords((current) => [...current, added]);
+    try {
+      await addKeyword(deviceId, added.keyword);
+      await mutateKeywords(
+        (current) => [...(current ?? savedKeywords).filter(({ keyword }) => keyword !== added.keyword), added],
         { revalidate: false }
       );
-      const message = extractErrorMessage(e, '키워드를 삭제하지 못했어요.');
-      Alert.alert('오류', message);
-    });
+      mutateKeywords();
+    } catch (e: any) {
+      // 응답만 늦고 저장은 됐을 수 있어 실제 목록을 확인한다.
+      const actual = await mutateKeywords().catch(() => undefined);
+      if (!actual?.some(({ keyword }) => keyword === added.keyword)) {
+        Alert.alert('오류', extractErrorMessage(e, '키워드를 추가하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      }
+    } finally {
+      setAddingKeywords((current) => current.filter(({ keyword }) => keyword !== added.keyword));
+    }
+  };
+
+  const handleRemove = async ({ keyword: removed }: KeywordResponse) => {
+    if (!deviceId) return;
+    setRemovingKeywords((current) => [...current, removed]);
+    try {
+      await removeKeyword(deviceId, removed);
+      await mutateKeywords(
+        (current) => (current ?? savedKeywords).filter(({ keyword }) => keyword !== removed),
+        { revalidate: false }
+      );
+      mutateKeywords();
+    } catch (e: any) {
+      const actual = await mutateKeywords().catch(() => undefined);
+      if (!actual || actual.some(({ keyword }) => keyword === removed)) {
+        Alert.alert('오류', extractErrorMessage(e, '키워드를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      }
+    } finally {
+      setRemovingKeywords((current) => current.filter((keyword) => keyword !== removed));
+    }
   };
 
   return (
@@ -240,9 +257,10 @@ const KeywordPage = () => {
             </FontText>
 
             <View style={styles.mainRow}>
-              <FontText fontWeight="600" style={styles.label}>키워드 알림 받기</FontText>
+              <FontText fontWeight="600" style={[styles.label, styles.mainLabel]}>키워드 알림 받기</FontText>
+              <SavingIndicator isSaving={toggling} />
               <Switch
-                value={pendingTurnOn ?? turnOn}
+                value={isOn}
                 onValueChange={handleToggle}
                 disabled={toggling || !deviceId}
                 accessibilityLabel="키워드 알림 받기"
@@ -250,7 +268,7 @@ const KeywordPage = () => {
               />
             </View>
 
-            {turnOn && (
+            {isOn && (
               <>
                 <FontText fontWeight="600" style={styles.sectionTitle}>
                   키워드 {keywords.length}/{MAX_KEYWORDS}
@@ -286,18 +304,27 @@ const KeywordPage = () => {
                   <ActivityIndicator color={palette.gray200} style={styles.keywordsLoading} />
                 ) : (
                   <View style={styles.chipContainer}>
-                    {keywords.map((item) => (
-                      <Pressable
-                        key={item.keyword}
-                        style={[styles.chip, { backgroundColor: palette.background, borderColor: palette.gray300 }]}
-                        onPress={() => handleRemove(item)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${item.keyword} 삭제`}
-                      >
-                        <FontText fontWeight="600" style={styles.chipText}>{item.keyword}</FontText>
-                        <FontText style={[styles.chipRemove, { color: palette.gray100 }]}>✕</FontText>
-                      </Pressable>
-                    ))}
+                    {keywords.map((item) => {
+                      // 저장이 끝나기 전에 지우면 삭제에 실패하므로 막는다.
+                      const isAdding = addingKeywords.some(({ keyword }) => keyword === item.keyword);
+                      return (
+                        <Pressable
+                          key={item.keyword}
+                          style={[styles.chip, {
+                            backgroundColor: palette.background,
+                            borderColor: palette.gray300,
+                            opacity: isAdding ? 0.5 : 1
+                          }]}
+                          onPress={() => handleRemove(item)}
+                          disabled={isAdding}
+                          accessibilityRole="button"
+                          accessibilityLabel={isAdding ? `${item.keyword} 저장 중` : `${item.keyword} 삭제`}
+                        >
+                          <FontText fontWeight="600" style={styles.chipText}>{item.keyword}</FontText>
+                          <FontText style={[styles.chipRemove, { color: palette.gray100 }]}>✕</FontText>
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 )}
 
@@ -346,6 +373,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginTop: 12,
     gap: 12
+  },
+  mainLabel: {
+    flex: 1
   },
   label: {
     fontSize: 17

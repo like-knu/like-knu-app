@@ -2,10 +2,12 @@ import { ScheduleAlarmTiming, updateScheduleAlarm, useScheduleAlarm, useUpcoming
 import ScheduleItem from '@/app/calendar/components/ScheduleItem';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
+import SavingIndicator from '@/common/components/SavingIndicator';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { useDeviceId } from '@/utils/device';
+import { isSameSet } from '@/utils/data';
 import { enablePushNotifications } from '@/utils/pushToken';
 import { toCalendarEvent } from '@/utils/schedule';
 import * as Notifications from 'expo-notifications';
@@ -42,10 +44,12 @@ const ScheduleAlarmPage = () => {
     () => upcomingSchedules?.map((schedule) => toCalendarEvent(schedule, { withYear: true })) ?? [],
     [upcomingSchedules]
   );
-  const [isSaving, setIsSaving] = useState(false);
+  // 저장하는 동안 보여줄 설정. 서버가 느려도 누른 값이 바로 보이게 한다.
+  const [pendingTimings, setPendingTimings] = useState<ScheduleAlarmTiming[] | null>(null);
+  const isSaving = pendingTimings !== null;
   const [isPermissionGranted, setIsPermissionGranted] = useState(true);
 
-  const timings = alarm?.timings ?? [];
+  const timings = pendingTimings ?? alarm?.timings ?? [];
   const isOn = timings.length > 0;
 
   useEffect(() => {
@@ -62,7 +66,7 @@ const ScheduleAlarmPage = () => {
 
   const save = async (nextTimings: ScheduleAlarmTiming[], needsPushToken: boolean) => {
     if (!deviceId || isSaving) return;
-    setIsSaving(true);
+    setPendingTimings(nextTimings);
     try {
       if (needsPushToken) {
         if (!(await enablePushNotifications(deviceId))) return;
@@ -71,10 +75,13 @@ const ScheduleAlarmPage = () => {
       const updated = await updateScheduleAlarm(deviceId, nextTimings);
       await mutate(updated, { revalidate: false });
     } catch {
-      Alert.alert('오류', '알림 설정을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      mutate();
+      // 응답만 늦고 저장은 됐을 수 있어 실제 값을 확인한다.
+      const actual = await mutate().catch(() => undefined);
+      if (actual === undefined || !isSameSet(actual.timings, nextTimings)) {
+        Alert.alert('오류', '알림 설정을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
     } finally {
-      setIsSaving(false);
+      setPendingTimings(null);
     }
   };
 
@@ -111,7 +118,8 @@ const ScheduleAlarmPage = () => {
           </FontText>
 
           <View style={[styles.row, styles.mainRow]}>
-            <FontText fontWeight="600" style={styles.label}>학사일정 알림 받기</FontText>
+            <FontText fontWeight="600" style={[styles.label, styles.mainLabel]}>학사일정 알림 받기</FontText>
+            <SavingIndicator isSaving={isSaving} />
             {renderSwitch('학사일정 알림 받기', isOn, (value) => save(value ? DEFAULT_TIMINGS : [], value))}
           </View>
 
@@ -188,6 +196,9 @@ const styles = StyleSheet.create({
     marginTop: 12
   },
   rowText: {
+    flex: 1
+  },
+  mainLabel: {
     flex: 1
   },
   label: {
