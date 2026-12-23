@@ -6,6 +6,7 @@ import {
   extractLoungeErrorMessage,
   LoungeCampusFilter,
   LoungePostItem,
+  LoungeQuestionItem,
   LoungeReactionType,
   LoungeReplyItem,
   LoungeReportTargetType,
@@ -16,6 +17,7 @@ import {
 import ThreeDotsIcon from '@/assets/icons/three-dots.svg';
 import XMarkIcon from '@/assets/icons/xmark.svg';
 import BackHeader from '@/common/components/BackHeader';
+import Emoji, { EmojiName } from '@/common/components/Emoji';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
@@ -30,6 +32,7 @@ import {
   useBlockedLoungeAuthors
 } from '@/utils/loungeStorage';
 import { useActionSheet } from '@expo/react-native-action-sheet';
+import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -63,10 +66,10 @@ const CAMPUS_FILTERS: { key: LoungeCampusFilter; label: string }[] = [
   { key: Campuses.YESAN, label: '예산캠' }
 ];
 
-const REACTION_BUTTONS: { type: LoungeReactionType; emoji: string }[] = [
-  { type: 'LIKE', emoji: '👍' },
-  { type: 'FUNNY', emoji: '😂' },
-  { type: 'FIRE', emoji: '🔥' }
+const REACTION_BUTTONS: { type: LoungeReactionType; emoji: EmojiName; label: string }[] = [
+  { type: 'LIKE', emoji: 'thumbsUp', label: '좋아요' },
+  { type: 'FUNNY', emoji: 'joy', label: '웃겨요' },
+  { type: 'FIRE', emoji: 'fire', label: '핫해요' }
 ];
 
 const REPORT_REASONS = ['욕설 · 비하 표현', '도배 · 홍보성 내용', '음란 · 부적절한 내용', '개인정보 노출'];
@@ -94,6 +97,7 @@ const LoungePage = () => {
   );
   const [draft, setDraft] = useState('');
   const [replyTarget, setReplyTarget] = useState<LoungePostItem | null>(null);
+  const [answeringQuestion, setAnsweringQuestion] = useState<LoungeQuestionItem | null>(null);
   const [expandedPostIds, setExpandedPostIds] = useState<Set<number>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -108,6 +112,8 @@ const LoungePage = () => {
 
   const accentColor = campus ? campusColors[campus] : palette.blue;
   const maxLength = replyTarget ? MAX_REPLY_LENGTH : MAX_POST_LENGTH;
+  const todayQuestion = data?.todayQuestion;
+  const canSubmit = Boolean(draft.trim()) && !isSubmitting;
 
   useEffect(() => {
     getLoungeTermsAccepted().then(setTermsAccepted);
@@ -185,9 +191,7 @@ const LoungePage = () => {
       Haptics.selectionAsync();
     }
     setReplyTarget(post);
-    if (draft.length > MAX_REPLY_LENGTH) {
-      setDraft((prev) => prev.slice(0, MAX_REPLY_LENGTH));
-    }
+    setAnsweringQuestion(null);
     setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
@@ -196,6 +200,19 @@ const LoungePage = () => {
   const cancelReply = () => {
     setReplyTarget(null);
   };
+
+  const startAnswer = (question: LoungeQuestionItem) => {
+    if (Platform.OS === 'ios') {
+      Haptics.selectionAsync();
+    }
+    logEvent(getAnalytics(), 'lounge_question_tap', { question: question.question });
+    setReplyTarget(null);
+    setAnsweringQuestion(question);
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+  };
+
 
   const toggleExpandReplies = (postId: number) => {
     setExpandedPostIds((prev) => {
@@ -225,7 +242,8 @@ const LoungePage = () => {
         setExpandedPostIds((prev) => new Set(prev).add(targetPostId));
         setReplyTarget(null);
       } else {
-        await createLoungePost(deviceId, campus, trimmed);
+        await createLoungePost(deviceId, campus, trimmed, answeringQuestion?.questionId ?? null);
+        setAnsweringQuestion(null);
       }
       setDraft('');
       Keyboard.dismiss();
@@ -242,7 +260,7 @@ const LoungePage = () => {
   };
 
   const handlePressSubmit = () => {
-    if (!draft.trim() || isSubmitting) return;
+    if (!canSubmit) return;
     if (!termsAccepted) {
       Keyboard.dismiss();
       setShowTermsModal(true);
@@ -286,6 +304,7 @@ const LoungePage = () => {
       (current) =>
         current
           ? {
+              ...current,
               hotPost: current.hotPost ? applyOptimistic(current.hotPost) : null,
               posts: current.posts.map(applyOptimistic)
             }
@@ -324,7 +343,7 @@ const LoungePage = () => {
           await mutate();
           revalidateHomePreview();
         } catch (err) {
-          Alert.alert('안내', extractLoungeErrorMessage(err, '신고 처리에 실패했어요.'));
+          Alert.alert('안내', extractLoungeErrorMessage(err, '신고하지 못했어요.'));
         }
       }
     );
@@ -390,8 +409,8 @@ const LoungePage = () => {
           promptReportReason(targetType, targetId);
         } else if (selectedIndex === 1) {
           Alert.alert(
-            '작성자 차단',
-            `'${nickname}' 작성자의 글과 답글을 더 이상 보지 않을까요?`,
+            '작성자를 차단할까요?',
+            `차단하면 '${nickname}'님의 글과 답글이 더 이상 보이지 않아요.`,
             [
               { text: '취소', style: 'cancel' },
               {
@@ -447,8 +466,8 @@ const LoungePage = () => {
               {reply.nickname}
             </FontText>
             {reply.isPostAuthor && (
-              <View style={[styles.roleBadge, { backgroundColor: withAlpha(accentColor, 0.14) }]}>
-                <FontText fontWeight="700" style={[styles.roleBadgeText, { color: accentColor }]}>
+              <View style={[styles.roleBadge, { backgroundColor: withAlpha(palette.blue, theme === 'dark' ? 0.22 : 0.12) }]}>
+                <FontText fontWeight="700" style={[styles.roleBadgeText, { color: palette.blue }]}>
                   글쓴이
                 </FontText>
               </View>
@@ -513,8 +532,9 @@ const LoungePage = () => {
       >
         {isHotPinned && (
           <View style={styles.hotBannerRow}>
+            <Emoji name="fire" size={15} />
             <FontText fontWeight="700" style={styles.hotBannerText}>
-              🔥 지금 핫한 글
+              지금 핫한 글
             </FontText>
           </View>
         )}
@@ -563,11 +583,33 @@ const LoungePage = () => {
           </Pressable>
         </View>
 
+        {post.question && (
+          <View
+            style={[
+              styles.answeredQuestion,
+              {
+                backgroundColor: withAlpha(postCampusColor, theme === 'dark' ? 0.16 : 0.07),
+                borderLeftColor: withAlpha(postCampusColor, 0.6)
+              }
+            ]}
+          >
+            <View style={styles.questionLabelRow}>
+              <Emoji name="speech" size={14} />
+              <FontText fontWeight="600" style={[styles.answeredQuestionLabel, { color: postCampusColor }]}>
+                오늘의 질문
+              </FontText>
+            </View>
+            <FontText fontWeight="500" style={[styles.answeredQuestionText, { color: palette.gray100 }]}>
+              {post.question}
+            </FontText>
+          </View>
+        )}
+
         <FontText style={styles.postContent}>{post.content}</FontText>
 
         <View style={styles.actionRow}>
           <View style={styles.reactionGroup}>
-            {REACTION_BUTTONS.map(({ type, emoji }) => {
+            {REACTION_BUTTONS.map(({ type, emoji, label }) => {
               const count = getReactionCount(post, type);
               const selected = post.myReactions.includes(type);
               // 내 글에는 반응할 수 없으므로 받은 반응만 보여준다.
@@ -577,6 +619,9 @@ const LoungePage = () => {
                   key={type}
                   onPress={() => handleToggleReaction(post, type)}
                   disabled={post.isMine}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label} ${count}개`}
+                  accessibilityState={{ selected, disabled: post.isMine }}
                   style={[
                     styles.reactionChip,
                     {
@@ -587,7 +632,7 @@ const LoungePage = () => {
                     }
                   ]}
                 >
-                  <FontText style={styles.reactionEmoji}>{emoji}</FontText>
+                  <Emoji name={emoji} size={17} />
                   {count > 0 && (
                     <FontText
                       fontWeight={selected ? '700' : '500'}
@@ -710,20 +755,45 @@ const LoungePage = () => {
               />
             }
             ListHeaderComponent={
-              visibleHotPost ? (
-                <View style={styles.hotPostWrapper}>
-                  {renderPostCard(visibleHotPost, true)}
-                </View>
-              ) : undefined
+              <View style={styles.listHeader}>
+                {todayQuestion && (
+                  <Pressable
+                    onPress={() => startAnswer(todayQuestion)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`오늘의 질문, ${todayQuestion.question}`}
+                    accessibilityHint="누르면 답을 쓸 수 있어요"
+                    style={({ pressed }) => [
+                      styles.questionCard,
+                      { backgroundColor: withAlpha(accentColor, theme === 'dark' ? 0.2 : 0.1), opacity: pressed ? 0.7 : 1 }
+                    ]}
+                  >
+                    <View style={styles.questionTextGroup}>
+                      <View style={styles.questionLabelRow}>
+                        <Emoji name="speech" size={16} />
+                        <FontText fontWeight="600" style={[styles.questionLabel, { color: accentColor }]}>
+                          오늘의 질문
+                        </FontText>
+                      </View>
+                      <FontText fontWeight="600" style={[styles.questionText, { color: palette.contrast }]}>
+                        {todayQuestion.question}
+                      </FontText>
+                    </View>
+                    <FontText fontWeight="600" style={[styles.questionAction, { color: accentColor }]}>
+                      답하기
+                    </FontText>
+                  </Pressable>
+                )}
+                {visibleHotPost && renderPostCard(visibleHotPost, true)}
+              </View>
             }
             ListEmptyComponent={
               visibleHotPost ? undefined : (
                 <View style={styles.emptyState}>
                   <FontText fontWeight="600" style={[styles.emptyTitle, { color: palette.gray100 }]}>
-                    아직 올라온 한마디가 없어요
+                    아직 올라온 글이 없어요
                   </FontText>
                   <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
-                    학식 줄, 날씨, 캠퍼스 현장 소식을 가볍게 남겨보세요!
+                    {todayQuestion ? '오늘의 질문에 첫 번째로 답해보세요!' : '첫 번째로 한마디를 남겨보세요!'}
                   </FontText>
                 </View>
               )
@@ -756,6 +826,32 @@ const LoungePage = () => {
             </View>
           )}
 
+          {answeringQuestion && (
+            <View
+              style={[
+                styles.replyingBanner,
+                { backgroundColor: withAlpha(accentColor, theme === 'dark' ? 0.2 : 0.1) }
+              ]}
+            >
+              <Emoji name="speech" size={16} />
+              <FontText
+                fontWeight="600"
+                numberOfLines={2}
+                style={[styles.replyingBannerText, { color: palette.contrast }]}
+              >
+                {answeringQuestion.question}
+              </FontText>
+              <Pressable
+                onPress={() => setAnsweringQuestion(null)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="질문 답변 취소"
+              >
+                <XMarkIcon width={16} height={16} fill={palette.gray200} />
+              </Pressable>
+            </View>
+          )}
+
           <View style={styles.composerRow}>
             <View style={[styles.inputWrapper, { backgroundColor: palette.background }]}>
               <TextInput
@@ -765,7 +861,9 @@ const LoungePage = () => {
                 placeholder={
                   replyTarget
                     ? '답글을 입력해 주세요 (80자 이내)'
-                    : `${campus ? campusName[campus].name : '캠퍼스'} 라운지에 한마디 남기기`
+                    : answeringQuestion
+                      ? '답을 입력해 주세요'
+                      : '학식 후기, 궁금한 것, 아무 말이나 좋아요'
                 }
                 placeholderTextColor={palette.gray200}
                 style={[styles.textInput, { color: palette.contrast }]}
@@ -783,12 +881,12 @@ const LoungePage = () => {
 
             <Pressable
               onPress={handlePressSubmit}
-              disabled={!draft.trim() || isSubmitting}
+              disabled={!canSubmit}
               style={({ pressed }) => [
                 styles.sendButton,
                 {
-                  backgroundColor: draft.trim() ? accentColor : palette.gray200,
-                  opacity: !draft.trim() || isSubmitting ? 0.5 : pressed ? 0.85 : 1
+                  backgroundColor: canSubmit || isSubmitting ? accentColor : palette.gray200,
+                  opacity: !canSubmit ? 0.5 : pressed ? 0.85 : 1
                 }
               ]}
             >
@@ -815,7 +913,7 @@ const LoungePage = () => {
               라운지 이용 규칙 안내
             </FontText>
             <FontText style={[styles.modalDescription, { color: palette.gray100 }]}>
-              모두가 기분 좋게 이용할 수 있도록 첫 작성 전 아래 약속에 동의해 주세요.
+              모두가 기분 좋게 이용할 수 있도록 첫 글을 쓰기 전에 아래 규칙에 동의해 주세요.
             </FontText>
 
             <View style={[styles.rulesBox, { backgroundColor: palette.background }]}>
@@ -823,7 +921,7 @@ const LoungePage = () => {
                 • 타인을 비방하거나 욕설·혐오 표현을 쓰지 않아요.
               </FontText>
               <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
-                • 개인정보 노출, 도배, 외부 홍보 링크 게시를 금지해요.
+                • 개인정보나 홍보 링크를 올리거나 도배하지 않아요.
               </FontText>
               <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
                 • 신고가 누적되면 글이 즉시 숨겨지고 이용이 제한될 수 있어요.
@@ -899,8 +997,34 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     gap: 10
   },
-  hotPostWrapper: {
-    marginBottom: 2
+  listHeader: {
+    gap: 10
+  },
+  questionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    padding: 15,
+    gap: 12
+  },
+  questionTextGroup: {
+    flex: 1,
+    gap: 5
+  },
+  questionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4
+  },
+  questionLabel: {
+    fontSize: 12
+  },
+  questionText: {
+    fontSize: 16,
+    lineHeight: 22
+  },
+  questionAction: {
+    fontSize: 13
   },
   postCard: {
     borderRadius: 16,
@@ -909,7 +1033,8 @@ const styles = StyleSheet.create({
   },
   hotBannerRow: {
     flexDirection: 'row',
-    alignItems: 'center'
+    alignItems: 'center',
+    gap: 4
   },
   hotBannerText: {
     fontSize: 12,
@@ -958,6 +1083,20 @@ const styles = StyleSheet.create({
   moreButton: {
     padding: 4
   },
+  answeredQuestion: {
+    borderLeftWidth: 3,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    gap: 3
+  },
+  answeredQuestionLabel: {
+    fontSize: 11
+  },
+  answeredQuestionText: {
+    fontSize: 13,
+    lineHeight: 19
+  },
   postContent: {
     fontSize: 15,
     lineHeight: 22
@@ -981,9 +1120,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     gap: 4
-  },
-  reactionEmoji: {
-    fontSize: 13
   },
   reactionCount: {
     fontSize: 12,

@@ -7,10 +7,12 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import * as Application from 'expo-application';
-import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 const More = () => {
   const { theme } = useTheme();
+  const router = useRouter();
 
   return (
     <PageLayout edges={['top']}>
@@ -28,6 +30,11 @@ const More = () => {
         <FontText style={[styles.version, { color: colors[theme].gray200 }]}>
           버전 {Application.nativeApplicationVersion} ({Application.nativeBuildVersion})
         </FontText>
+        <Pressable onPress={() => router.push('/emoji-license')} hitSlop={8} accessibilityRole="link">
+          <FontText style={[styles.emojiLicense, { color: colors[theme].gray200 }]}>
+            이모지: 토스페이스 © Viva Republica
+          </FontText>
+        </Pressable>
       </View>
     </PageLayout>
   );
@@ -50,5 +57,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     marginTop: 10
+  },
+  emojiLicense: {
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 6
   }
 });

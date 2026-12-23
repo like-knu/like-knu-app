@@ -25,6 +25,8 @@ export interface LoungePostItem {
   campus: Campuses;
   nickname: string;
   authorToken: string;
+  /** 답한 '오늘의 질문'. 일반 글이면 null */
+  question: string | null;
   content: string;
   likeCount: number;
   funnyCount: number;
@@ -35,7 +37,14 @@ export interface LoungePostItem {
   replies: LoungeReplyItem[];
 }
 
+export interface LoungeQuestionItem {
+  questionId: number;
+  question: string;
+}
+
 export interface LoungeFeedData {
+  /** 오늘의 질문. 등록된 질문이 없으면 null */
+  todayQuestion: LoungeQuestionItem | null;
   hotPost: LoungePostItem | null;
   posts: LoungePostItem[];
 }
@@ -45,6 +54,8 @@ export interface LoungePreviewItem {
   campus: Campuses;
   nickname: string;
   authorToken: string;
+  /** 답한 '오늘의 질문'. 일반 글이면 null */
+  question: string | null;
   content: string;
   totalReactions: number;
   replyCount: number;
@@ -109,10 +120,16 @@ export const useLoungeFeed = (filter: LoungeCampusFilter, deviceId: string | nul
   );
 };
 
-export const createLoungePost = async (deviceId: string, campus: Campuses, content: string) => {
+export const createLoungePost = async (
+  deviceId: string,
+  campus: Campuses,
+  content: string,
+  questionId: number | null
+) => {
   const response = await http.post<LoungePostItem, any>('/api/lounge/posts', {
     deviceId,
     campus: campusName[campus].value,
+    questionId,
     content
   });
   return extractBodyFromResponse<LoungePostItem>(response);

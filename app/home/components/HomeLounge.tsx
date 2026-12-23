@@ -1,5 +1,6 @@
 import { LoungePreviewItem, useHomeLounge } from '@/api/lounge';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
+import Emoji from '@/common/components/Emoji';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
@@ -67,16 +68,24 @@ const LoungeTicker = ({ posts }: { posts: LoungePreviewItem[] }) => {
               </FontText>
             </View>
           )}
+          {item.question && (
+            <View style={[styles.campusChip, { backgroundColor: palette.background }]}>
+              <FontText fontWeight="600" style={[styles.campusChipText, { color: palette.gray100 }]}>
+                오늘의 질문
+              </FontText>
+            </View>
+          )}
           <FontText style={styles.previewContent} numberOfLines={1}>
             {item.content.replace(/\s+/g, ' ')}
           </FontText>
-          <FontText style={[styles.previewMeta, { color: palette.gray200 }]}>
+          <View style={styles.previewMetaRow}>
             {item.totalReactions > 0
-              ? `🔥 ${item.totalReactions}`
-              : item.replyCount > 0
-                ? `💬 ${item.replyCount}`
-                : formatLoungeRelativeTime(item.createdAt)}
-          </FontText>
+              ? <Emoji name="fire" size={14} />
+              : item.replyCount > 0 && <Emoji name="speech" size={14} />}
+            <FontText style={[styles.previewMeta, { color: palette.gray200 }]}>
+              {item.totalReactions || item.replyCount || formatLoungeRelativeTime(item.createdAt)}
+            </FontText>
+          </View>
         </Animated.View>
       </LayoutAnimationConfig>
     </View>
@@ -139,9 +148,12 @@ const HomeLounge = () => {
       {data === undefined ? (
         <ActivityIndicator style={styles.loading} />
       ) : visiblePosts.length === 0 ? (
-        <FontText style={[styles.emptyText, { color: palette.gray100 }]}>
-          지금 캠퍼스 소식을 첫 번째로 남겨보세요 💬
-        </FontText>
+        <View style={styles.emptyRow}>
+          <FontText style={[styles.emptyText, { color: palette.gray100 }]}>
+            캠퍼스 소식을 가장 먼저 남겨보세요
+          </FontText>
+          <Emoji name="speech" size={16} />
+        </View>
       ) : (
         <LoungeTicker posts={visiblePosts} />
       )}
@@ -187,6 +199,11 @@ const styles = StyleSheet.create({
   loading: {
     paddingVertical: 8
   },
+  emptyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4
+  },
   emptyText: {
     fontSize: 13
   },
@@ -211,6 +228,11 @@ const styles = StyleSheet.create({
   previewContent: {
     flex: 1,
     fontSize: 13
+  },
+  previewMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3
   },
   previewMeta: {
     fontSize: 12
