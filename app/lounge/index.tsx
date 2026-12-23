@@ -1,0 +1,1148 @@
+import {
+  createLoungePost,
+  createLoungeReply,
+  deleteLoungePost,
+  deleteLoungeReply,
+  extractLoungeErrorMessage,
+  LoungeCampusFilter,
+  LoungePostItem,
+  LoungeReactionType,
+  LoungeReplyItem,
+  LoungeReportTargetType,
+  reportLoungeContent,
+  toggleLoungeReaction,
+  useLoungeFeed
+} from '@/api/lounge';
+import ThreeDotsIcon from '@/assets/icons/three-dots.svg';
+import XMarkIcon from '@/assets/icons/xmark.svg';
+import BackHeader from '@/common/components/BackHeader';
+import { useCampus } from '@/common/contexts/CampusContext';
+import { useTheme } from '@/common/contexts/ThemeContext';
+import FontText from '@/common/text/FontText';
+import { Campuses, campusName } from '@/constants/campus';
+import colors, { campusColors } from '@/constants/colors';
+import { fontName } from '@/constants/fonts';
+import { useDeviceId } from '@/utils/device';
+import {
+  acceptLoungeTerms,
+  formatLoungeRelativeTime,
+  getLoungeTermsAccepted,
+  useBlockedLoungeAuthors
+} from '@/utils/loungeStorage';
+import { useActionSheet } from '@expo/react-native-action-sheet';
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  TextInput,
+  TextInputInstance,
+  View
+} from 'react-native';
+import Toast from 'react-native-root-toast';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSWRConfig } from 'swr';
+
+const MAX_POST_LENGTH = 120;
+const MAX_REPLY_LENGTH = 80;
+const INLINE_REPLY_PREVIEW_COUNT = 2;
+
+const CAMPUS_FILTERS: { key: LoungeCampusFilter; label: string }[] = [
+  { key: 'all', label: '전체' },
+  { key: Campuses.SINGWAN, label: '신관캠' },
+  { key: Campuses.CHEONAN, label: '천안캠' },
+  { key: Campuses.YESAN, label: '예산캠' }
+];
+
+const REACTION_BUTTONS: { type: LoungeReactionType; emoji: string }[] = [
+  { type: 'LIKE', emoji: '👍' },
+  { type: 'FUNNY', emoji: '😂' },
+  { type: 'FIRE', emoji: '🔥' }
+];
+
+const REPORT_REASONS = ['욕설 · 비하 표현', '도배 · 홍보성 내용', '음란 · 부적절한 내용', '개인정보 노출'];
+
+const withAlpha = (hexColor: string, alpha: number) => {
+  const alphaHex = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  const clean = hexColor.startsWith('#') ? hexColor.slice(1) : hexColor;
+  return `#${clean}${alphaHex}`;
+};
+
+const LoungePage = () => {
+  const { theme } = useTheme();
+  const { campus } = useCampus();
+  const { filter: initialFilter } = useLocalSearchParams<{ filter?: string }>();
+  const { deviceId } = useDeviceId();
+  const palette = colors[theme];
+  const { top, bottom } = useSafeAreaInsets();
+  const { showActionSheetWithOptions } = useActionSheet();
+  const { mutate: globalMutate } = useSWRConfig();
+
+  const [selectedFilter, setSelectedFilter] = useState<LoungeCampusFilter>(
+    initialFilter === 'all' ? 'all' : (campus ?? 'all')
+  );
+  const [draft, setDraft] = useState('');
+  const [replyTarget, setReplyTarget] = useState<LoungePostItem | null>(null);
+  const [expandedPostIds, setExpandedPostIds] = useState<Set<number>>(new Set());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
+  const [showTermsModal, setShowTermsModal] = useState<boolean>(false);
+
+  const inputRef = useRef<TextInputInstance>(null);
+
+  const { data, error, isLoading, mutate } = useLoungeFeed(selectedFilter, deviceId);
+  const { blockedAuthors, blockAuthor } = useBlockedLoungeAuthors();
+
+  const accentColor = campus ? campusColors[campus] : palette.blue;
+  const maxLength = replyTarget ? MAX_REPLY_LENGTH : MAX_POST_LENGTH;
+
+  useEffect(() => {
+    getLoungeTermsAccepted().then(setTermsAccepted);
+  }, []);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setIsKeyboardOpen(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setIsKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const showToast = useCallback(
+    (message: string) => {
+      Toast.show(message, {
+        duration: Toast.durations.SHORT,
+        backgroundColor: palette.gray300,
+        textColor: palette.contrast,
+        containerStyle: {
+          borderRadius: 10,
+          marginBottom: 70
+        }
+      });
+    },
+    [palette.contrast, palette.gray300]
+  );
+
+  const revalidateHomePreview = useCallback(() => {
+    if (campus) {
+      globalMutate(['/api/main/lounge', campus]);
+    }
+  }, [campus, globalMutate]);
+
+  const visiblePosts = useMemo(() => {
+    if (!data?.posts) return [];
+    return data.posts
+      .filter((post) => !blockedAuthors.includes(post.authorToken))
+      .map((post) => ({
+        ...post,
+        replies: post.replies.filter((reply) => !blockedAuthors.includes(reply.authorToken))
+      }));
+  }, [data?.posts, blockedAuthors]);
+
+  const visibleHotPost = useMemo(() => {
+    if (!data?.hotPost) return null;
+    if (blockedAuthors.includes(data.hotPost.authorToken)) return null;
+    return {
+      ...data.hotPost,
+      replies: data.hotPost.replies.filter((reply) => !blockedAuthors.includes(reply.authorToken))
+    };
+  }, [data?.hotPost, blockedAuthors]);
+
+  // 상단에 고정된 핫한 글은 목록에서 중복으로 보여주지 않는다.
+  const listPosts = useMemo(
+    () => visiblePosts.filter((post) => post.postId !== visibleHotPost?.postId),
+    [visiblePosts, visibleHotPost?.postId]
+  );
+
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await mutate();
+      revalidateHomePreview();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [mutate, revalidateHomePreview]);
+
+  const startReply = (post: LoungePostItem) => {
+    if (Platform.OS === 'ios') {
+      Haptics.selectionAsync();
+    }
+    setReplyTarget(post);
+    if (draft.length > MAX_REPLY_LENGTH) {
+      setDraft((prev) => prev.slice(0, MAX_REPLY_LENGTH));
+    }
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+  };
+
+  const cancelReply = () => {
+    setReplyTarget(null);
+  };
+
+  const toggleExpandReplies = (postId: number) => {
+    setExpandedPostIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(postId)) {
+        next.delete(postId);
+      } else {
+        next.add(postId);
+      }
+      return next;
+    });
+  };
+
+  const performSubmit = async () => {
+    const trimmed = draft.trim();
+    if (!trimmed || isSubmitting) return;
+    if (!deviceId || !campus) {
+      Alert.alert('안내', '기기 정보를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (replyTarget) {
+        const targetPostId = replyTarget.postId;
+        await createLoungeReply(targetPostId, deviceId, campus, trimmed);
+        setExpandedPostIds((prev) => new Set(prev).add(targetPostId));
+        setReplyTarget(null);
+      } else {
+        await createLoungePost(deviceId, campus, trimmed);
+      }
+      setDraft('');
+      Keyboard.dismiss();
+      if (Platform.OS === 'ios') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      await mutate();
+      revalidateHomePreview();
+    } catch (err) {
+      Alert.alert('등록 실패', extractLoungeErrorMessage(err, '잠시 후 다시 시도해 주세요.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePressSubmit = () => {
+    if (!draft.trim() || isSubmitting) return;
+    if (!termsAccepted) {
+      Keyboard.dismiss();
+      setShowTermsModal(true);
+      return;
+    }
+    performSubmit();
+  };
+
+  const handleAcceptTermsAndSubmit = async () => {
+    await acceptLoungeTerms();
+    setTermsAccepted(true);
+    setShowTermsModal(false);
+    await performSubmit();
+  };
+
+  const handleToggleReaction = async (post: LoungePostItem, reactionType: LoungeReactionType) => {
+    if (!deviceId || post.isMine) return;
+    if (Platform.OS === 'ios') {
+      Haptics.selectionAsync();
+    }
+
+    // 글마다 반응은 하나만 남길 수 있어, 다른 반응을 누르면 기존 반응이 바뀐다.
+    const applyOptimistic = (target: LoungePostItem): LoungePostItem => {
+      if (target.postId !== post.postId) return target;
+      const nextReactions = target.myReactions.includes(reactionType) ? [] : [reactionType];
+      const nextCount = (type: LoungeReactionType, count: number) =>
+        Math.max(
+          0,
+          count - Number(target.myReactions.includes(type)) + Number(nextReactions.includes(type))
+        );
+      return {
+        ...target,
+        likeCount: nextCount('LIKE', target.likeCount),
+        funnyCount: nextCount('FUNNY', target.funnyCount),
+        fireCount: nextCount('FIRE', target.fireCount),
+        myReactions: nextReactions
+      };
+    };
+
+    mutate(
+      (current) =>
+        current
+          ? {
+              hotPost: current.hotPost ? applyOptimistic(current.hotPost) : null,
+              posts: current.posts.map(applyOptimistic)
+            }
+          : current,
+      { revalidate: false }
+    );
+
+    try {
+      await toggleLoungeReaction(post.postId, deviceId, reactionType);
+      await mutate();
+      revalidateHomePreview();
+    } catch (err) {
+      await mutate();
+      showToast(extractLoungeErrorMessage(err, '반응을 남기지 못했어요.'));
+    }
+  };
+
+  const promptReportReason = (targetType: LoungeReportTargetType, targetId: number) => {
+    if (!deviceId) return;
+    const options = [...REPORT_REASONS, '취소'];
+    const cancelButtonIndex = options.length - 1;
+
+    showActionSheetWithOptions(
+      {
+        title: '신고 사유를 선택해 주세요',
+        options,
+        cancelButtonIndex,
+        userInterfaceStyle: theme
+      },
+      async (selectedIndex) => {
+        if (selectedIndex === undefined || selectedIndex === cancelButtonIndex) return;
+        const reason = REPORT_REASONS[selectedIndex];
+        try {
+          await reportLoungeContent(deviceId, targetType, targetId, reason);
+          showToast('신고가 접수되었어요.');
+          await mutate();
+          revalidateHomePreview();
+        } catch (err) {
+          Alert.alert('안내', extractLoungeErrorMessage(err, '신고 처리에 실패했어요.'));
+        }
+      }
+    );
+  };
+
+  const openMoreMenu = (optionsConfig: {
+    targetType: LoungeReportTargetType;
+    targetId: number;
+    authorToken: string;
+    nickname: string;
+    isMine: boolean;
+  }) => {
+    const { targetType, targetId, authorToken, nickname, isMine } = optionsConfig;
+
+    if (isMine) {
+      showActionSheetWithOptions(
+        {
+          options: ['삭제하기', '취소'],
+          destructiveButtonIndex: 0,
+          cancelButtonIndex: 1,
+          userInterfaceStyle: theme
+        },
+        (selectedIndex) => {
+          if (selectedIndex !== 0 || !deviceId) return;
+          Alert.alert('삭제할까요?', '삭제한 내용은 되돌릴 수 없어요.', [
+            { text: '취소', style: 'cancel' },
+            {
+              text: '삭제',
+              style: 'destructive',
+              onPress: async () => {
+                try {
+                  if (targetType === 'POST') {
+                    await deleteLoungePost(targetId, deviceId);
+                    if (replyTarget?.postId === targetId) {
+                      setReplyTarget(null);
+                    }
+                  } else {
+                    await deleteLoungeReply(targetId, deviceId);
+                  }
+                  showToast('삭제되었어요.');
+                  await mutate();
+                  revalidateHomePreview();
+                } catch (err) {
+                  Alert.alert('오류', extractLoungeErrorMessage(err, '삭제하지 못했어요.'));
+                }
+              }
+            }
+          ]);
+        }
+      );
+      return;
+    }
+
+    showActionSheetWithOptions(
+      {
+        options: ['신고하기', '이 작성자 차단하기', '취소'],
+        destructiveButtonIndex: 1,
+        cancelButtonIndex: 2,
+        userInterfaceStyle: theme
+      },
+      (selectedIndex) => {
+        if (selectedIndex === 0) {
+          promptReportReason(targetType, targetId);
+        } else if (selectedIndex === 1) {
+          Alert.alert(
+            '작성자 차단',
+            `'${nickname}' 작성자의 글과 답글을 더 이상 보지 않을까요?`,
+            [
+              { text: '취소', style: 'cancel' },
+              {
+                text: '차단하기',
+                style: 'destructive',
+                onPress: async () => {
+                  await blockAuthor(authorToken);
+                  if (replyTarget?.authorToken === authorToken) {
+                    setReplyTarget(null);
+                  }
+                  showToast('작성자를 차단했어요.');
+                }
+              }
+            ]
+          );
+        }
+      }
+    );
+  };
+
+  const getReactionCount = (post: LoungePostItem, type: LoungeReactionType) => {
+    switch (type) {
+      case 'LIKE':
+        return post.likeCount;
+      case 'FUNNY':
+        return post.funnyCount;
+      case 'FIRE':
+        return post.fireCount;
+    }
+  };
+
+  const renderReplyRow = (reply: LoungeReplyItem) => {
+    const replyCampus = campusName[reply.campus];
+    const replyCampusColor = campusColors[reply.campus] ?? palette.blue;
+
+    return (
+      <View key={reply.replyId} style={[styles.replyCard, { backgroundColor: palette.background }]}>
+        <View style={styles.authorHeaderRow}>
+          <View style={styles.authorMetaRow}>
+            {replyCampus && (
+              <View
+                style={[
+                  styles.campusBadge,
+                  { backgroundColor: withAlpha(replyCampusColor, theme === 'dark' ? 0.22 : 0.12) }
+                ]}
+              >
+                <FontText fontWeight="600" style={[styles.campusBadgeText, { color: replyCampusColor }]}>
+                  {replyCampus.name}
+                </FontText>
+              </View>
+            )}
+            <FontText fontWeight="600" style={styles.replyNickname}>
+              {reply.nickname}
+            </FontText>
+            {reply.isPostAuthor && (
+              <View style={[styles.roleBadge, { backgroundColor: withAlpha(accentColor, 0.14) }]}>
+                <FontText fontWeight="700" style={[styles.roleBadgeText, { color: accentColor }]}>
+                  글쓴이
+                </FontText>
+              </View>
+            )}
+            {reply.isMine && !reply.isPostAuthor && (
+              <FontText fontWeight="600" style={[styles.mineLabel, { color: palette.gray100 }]}>
+                나
+              </FontText>
+            )}
+            <FontText style={[styles.timeText, { color: palette.gray200 }]}>
+              {formatLoungeRelativeTime(reply.createdAt)}
+            </FontText>
+          </View>
+          <Pressable
+            hitSlop={10}
+            onPress={() =>
+              openMoreMenu({
+                targetType: 'REPLY',
+                targetId: reply.replyId,
+                authorToken: reply.authorToken,
+                nickname: reply.nickname,
+                isMine: reply.isMine
+              })
+            }
+            style={styles.moreButton}
+          >
+            <ThreeDotsIcon width={14} height={14} fill={palette.gray200} />
+          </Pressable>
+        </View>
+        <FontText style={styles.replyContent}>{reply.content}</FontText>
+      </View>
+    );
+  };
+
+  const renderPostCard = (post: LoungePostItem, isHotPinned = false) => {
+    const postCampus = campusName[post.campus];
+    const postCampusColor = campusColors[post.campus] ?? palette.blue;
+    const isExpanded = expandedPostIds.has(post.postId);
+    const hasManyReplies = post.replies.length > INLINE_REPLY_PREVIEW_COUNT + 1;
+    const displayedReplies =
+      hasManyReplies && !isExpanded
+        ? post.replies.slice(0, INLINE_REPLY_PREVIEW_COUNT)
+        : post.replies;
+    const hiddenReplyCount = post.replies.length - displayedReplies.length;
+    const isReplyingHere = replyTarget?.postId === post.postId;
+
+    return (
+      <View
+        key={isHotPinned ? `hot-${post.postId}` : post.postId}
+        style={[
+          styles.postCard,
+          {
+            backgroundColor: palette.container,
+            borderColor: isHotPinned
+              ? withAlpha('#F97316', 0.55)
+              : isReplyingHere
+                ? accentColor
+                : 'transparent',
+            borderWidth: isHotPinned || isReplyingHere ? 1.5 : 0
+          }
+        ]}
+      >
+        {isHotPinned && (
+          <View style={styles.hotBannerRow}>
+            <FontText fontWeight="700" style={styles.hotBannerText}>
+              🔥 지금 핫한 글
+            </FontText>
+          </View>
+        )}
+
+        <View style={styles.authorHeaderRow}>
+          <View style={styles.authorMetaRow}>
+            {postCampus && (
+              <View
+                style={[
+                  styles.campusBadge,
+                  { backgroundColor: withAlpha(postCampusColor, theme === 'dark' ? 0.22 : 0.12) }
+                ]}
+              >
+                <FontText fontWeight="600" style={[styles.campusBadgeText, { color: postCampusColor }]}>
+                  {postCampus.name}
+                </FontText>
+              </View>
+            )}
+            <FontText fontWeight="700" style={styles.nickname}>
+              {post.nickname}
+            </FontText>
+            {post.isMine && (
+              <FontText fontWeight="600" style={[styles.mineLabel, { color: palette.gray100 }]}>
+                내 글
+              </FontText>
+            )}
+            <FontText style={[styles.timeText, { color: palette.gray200 }]}>
+              {formatLoungeRelativeTime(post.createdAt)}
+            </FontText>
+          </View>
+
+          <Pressable
+            hitSlop={10}
+            onPress={() =>
+              openMoreMenu({
+                targetType: 'POST',
+                targetId: post.postId,
+                authorToken: post.authorToken,
+                nickname: post.nickname,
+                isMine: post.isMine
+              })
+            }
+            style={styles.moreButton}
+          >
+            <ThreeDotsIcon width={15} height={15} fill={palette.gray200} />
+          </Pressable>
+        </View>
+
+        <FontText style={styles.postContent}>{post.content}</FontText>
+
+        <View style={styles.actionRow}>
+          <View style={styles.reactionGroup}>
+            {REACTION_BUTTONS.map(({ type, emoji }) => {
+              const count = getReactionCount(post, type);
+              const selected = post.myReactions.includes(type);
+              // 내 글에는 반응할 수 없으므로 받은 반응만 보여준다.
+              if (post.isMine && count === 0) return null;
+              return (
+                <Pressable
+                  key={type}
+                  onPress={() => handleToggleReaction(post, type)}
+                  disabled={post.isMine}
+                  style={[
+                    styles.reactionChip,
+                    {
+                      backgroundColor: selected
+                        ? withAlpha(accentColor, theme === 'dark' ? 0.24 : 0.1)
+                        : palette.background,
+                      borderColor: selected ? accentColor : 'transparent'
+                    }
+                  ]}
+                >
+                  <FontText style={styles.reactionEmoji}>{emoji}</FontText>
+                  {count > 0 && (
+                    <FontText
+                      fontWeight={selected ? '700' : '500'}
+                      style={[
+                        styles.reactionCount,
+                        { color: selected ? accentColor : palette.gray100 }
+                      ]}
+                    >
+                      {count}
+                    </FontText>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Pressable
+            onPress={() => startReply(post)}
+            hitSlop={6}
+            style={[styles.replyTriggerButton, { backgroundColor: palette.background }]}
+          >
+            <FontText fontWeight="600" style={[styles.replyTriggerText, { color: palette.gray100 }]}>
+              답글 달기
+            </FontText>
+          </Pressable>
+        </View>
+
+        {displayedReplies.length > 0 && (
+          <View style={styles.repliesContainer}>
+            <FontText fontWeight="600" style={[styles.replyCountText, { color: palette.gray100 }]}>
+              {`답글 ${post.replies.length}`}
+            </FontText>
+            {displayedReplies.map(renderReplyRow)}
+            {hasManyReplies && (
+              <Pressable onPress={() => toggleExpandReplies(post.postId)} style={styles.expandRepliesButton}>
+                <FontText fontWeight="600" style={[styles.expandRepliesText, { color: palette.gray100 }]}>
+                  {isExpanded ? '답글 접기' : `답글 ${hiddenReplyCount}개 더보기`}
+                </FontText>
+              </Pressable>
+            )}
+          </View>
+        )}
+      </View>
+    );
+  };
+
+  return (
+    <View style={[styles.root, { paddingTop: top, backgroundColor: palette.background }]}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <BackHeader title="캠퍼스 라운지" />
+
+        <View style={styles.filterSection}>
+          <View style={styles.filterChips}>
+            {CAMPUS_FILTERS.map((filter) => {
+              const isSelected = selectedFilter === filter.key;
+              const chipAccent =
+                filter.key === 'all' ? accentColor : campusColors[filter.key];
+              return (
+                <Pressable
+                  key={filter.key}
+                  onPress={() => {
+                    if (Platform.OS === 'ios') Haptics.selectionAsync();
+                    setSelectedFilter(filter.key);
+                  }}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: isSelected ? chipAccent : palette.container
+                    }
+                  ]}
+                >
+                  <FontText
+                    fontWeight="600"
+                    style={[
+                      styles.filterChipText,
+                      { color: isSelected ? '#FFFFFF' : palette.gray100 }
+                    ]}
+                  >
+                    {filter.label}
+                  </FontText>
+                </Pressable>
+              );
+            })}
+          </View>
+          <FontText style={[styles.ttlCaption, { color: palette.gray100 }]}>
+            작성한 글은 24시간 뒤 자동으로 사라져요
+          </FontText>
+        </View>
+
+        {isLoading && !data ? (
+          <View style={styles.centered}>
+            <ActivityIndicator color={palette.gray200} />
+          </View>
+        ) : error && !data ? (
+          <View style={styles.centered}>
+            <FontText style={{ color: palette.gray100 }}>라운지를 불러오지 못했어요</FontText>
+            <Pressable onPress={() => mutate()} hitSlop={8}>
+              <FontText fontWeight="600" style={{ color: accentColor }}>
+                다시 시도
+              </FontText>
+            </Pressable>
+          </View>
+        ) : (
+          <FlatList
+            data={listPosts}
+            keyExtractor={(item) => String(item.postId)}
+            renderItem={({ item }) => renderPostCard(item, false)}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={onRefresh}
+                tintColor={palette.gray100}
+              />
+            }
+            ListHeaderComponent={
+              visibleHotPost ? (
+                <View style={styles.hotPostWrapper}>
+                  {renderPostCard(visibleHotPost, true)}
+                </View>
+              ) : undefined
+            }
+            ListEmptyComponent={
+              visibleHotPost ? undefined : (
+                <View style={styles.emptyState}>
+                  <FontText fontWeight="600" style={[styles.emptyTitle, { color: palette.gray100 }]}>
+                    아직 올라온 한마디가 없어요
+                  </FontText>
+                  <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
+                    학식 줄, 날씨, 캠퍼스 현장 소식을 가볍게 남겨보세요!
+                  </FontText>
+                </View>
+              )
+            }
+          />
+        )}
+
+        <View
+          style={[
+            styles.composerContainer,
+            {
+              backgroundColor: palette.container,
+              borderTopColor: palette.gray300,
+              paddingBottom: isKeyboardOpen ? 10 : Math.max(bottom, 12)
+            }
+          ]}
+        >
+          {replyTarget && (
+            <View style={[styles.replyingBanner, { backgroundColor: palette.background }]}>
+              <FontText
+                fontWeight="500"
+                numberOfLines={1}
+                style={[styles.replyingBannerText, { color: palette.gray100 }]}
+              >
+                {`${replyTarget.nickname}님에게 답글 남기는 중`}
+              </FontText>
+              <Pressable onPress={cancelReply} hitSlop={8}>
+                <XMarkIcon width={16} height={16} fill={palette.gray200} />
+              </Pressable>
+            </View>
+          )}
+
+          <View style={styles.composerRow}>
+            <View style={[styles.inputWrapper, { backgroundColor: palette.background }]}>
+              <TextInput
+                ref={inputRef}
+                value={draft}
+                onChangeText={setDraft}
+                placeholder={
+                  replyTarget
+                    ? '답글을 입력해 주세요 (80자 이내)'
+                    : `${campus ? campusName[campus].name : '캠퍼스'} 라운지에 한마디 남기기`
+                }
+                placeholderTextColor={palette.gray200}
+                style={[styles.textInput, { color: palette.contrast }]}
+                multiline
+                maxLength={maxLength}
+                keyboardAppearance={theme}
+                allowFontScaling={false}
+              />
+              {draft.length > 0 && (
+                <FontText style={[styles.charCounter, { color: palette.gray200 }]}>
+                  {`${draft.length}/${maxLength}`}
+                </FontText>
+              )}
+            </View>
+
+            <Pressable
+              onPress={handlePressSubmit}
+              disabled={!draft.trim() || isSubmitting}
+              style={({ pressed }) => [
+                styles.sendButton,
+                {
+                  backgroundColor: draft.trim() ? accentColor : palette.gray200,
+                  opacity: !draft.trim() || isSubmitting ? 0.5 : pressed ? 0.85 : 1
+                }
+              ]}
+            >
+              <FontText fontWeight="700" style={styles.sendButtonText}>
+                등록
+              </FontText>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+
+      <Modal
+        visible={showTermsModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowTermsModal(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setShowTermsModal(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: palette.container }]}
+            onPress={() => {}}
+          >
+            <FontText fontWeight="700" style={styles.modalTitle}>
+              라운지 이용 규칙 안내
+            </FontText>
+            <FontText style={[styles.modalDescription, { color: palette.gray100 }]}>
+              모두가 기분 좋게 이용할 수 있도록 첫 작성 전 아래 약속에 동의해 주세요.
+            </FontText>
+
+            <View style={[styles.rulesBox, { backgroundColor: palette.background }]}>
+              <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
+                • 타인을 비방하거나 욕설·혐오 표현을 쓰지 않아요.
+              </FontText>
+              <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
+                • 개인정보 노출, 도배, 외부 홍보 링크 게시를 금지해요.
+              </FontText>
+              <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
+                • 신고가 누적되면 글이 즉시 숨겨지고 이용이 제한될 수 있어요.
+              </FontText>
+            </View>
+
+            <View style={styles.modalButtonRow}>
+              <Pressable
+                onPress={() => setShowTermsModal(false)}
+                style={[styles.modalCancelButton, { backgroundColor: palette.background }]}
+              >
+                <FontText fontWeight="600" style={{ color: palette.gray100 }}>
+                  취소
+                </FontText>
+              </Pressable>
+              <Pressable
+                onPress={handleAcceptTermsAndSubmit}
+                style={[styles.modalConfirmButton, { backgroundColor: accentColor }]}
+              >
+                <FontText fontWeight="700" style={styles.modalConfirmText}>
+                  동의하고 등록
+                </FontText>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+};
+
+export default LoungePage;
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1
+  },
+  flex: {
+    flex: 1
+  },
+  filterSection: {
+    paddingHorizontal: 20,
+    paddingBottom: 10,
+    gap: 8
+  },
+  filterChips: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8
+  },
+  filterChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 16
+  },
+  filterChipText: {
+    fontSize: 13
+  },
+  ttlCaption: {
+    fontSize: 12,
+    paddingHorizontal: 2
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10
+  },
+  listContent: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 20,
+    gap: 10
+  },
+  hotPostWrapper: {
+    marginBottom: 2
+  },
+  postCard: {
+    borderRadius: 16,
+    padding: 15,
+    gap: 10
+  },
+  hotBannerRow: {
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  hotBannerText: {
+    fontSize: 12,
+    color: '#F97316'
+  },
+  authorHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between'
+  },
+  authorMetaRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6
+  },
+  campusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5
+  },
+  campusBadgeText: {
+    fontSize: 11
+  },
+  nickname: {
+    fontSize: 14
+  },
+  replyNickname: {
+    fontSize: 13
+  },
+  roleBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 5
+  },
+  roleBadgeText: {
+    fontSize: 10
+  },
+  mineLabel: {
+    fontSize: 11
+  },
+  timeText: {
+    fontSize: 12
+  },
+  moreButton: {
+    padding: 4
+  },
+  postContent: {
+    fontSize: 15,
+    lineHeight: 22
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2
+  },
+  reactionGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6
+  },
+  reactionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4
+  },
+  reactionEmoji: {
+    fontSize: 13
+  },
+  reactionCount: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums']
+  },
+  replyTriggerButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12
+  },
+  replyTriggerText: {
+    fontSize: 12
+  },
+  repliesContainer: {
+    marginTop: 4,
+    gap: 6
+  },
+  replyCard: {
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 4
+  },
+  replyContent: {
+    fontSize: 13.5,
+    lineHeight: 19
+  },
+  expandRepliesButton: {
+    paddingTop: 4,
+    paddingHorizontal: 4
+  },
+  replyCountText: {
+    fontSize: 12
+  },
+  expandRepliesText: {
+    fontSize: 12
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 70,
+    gap: 6
+  },
+  emptyTitle: {
+    fontSize: 15
+  },
+  emptySubtitle: {
+    fontSize: 13
+  },
+  composerContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 8
+  },
+  replyingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    gap: 8
+  },
+  replyingBannerText: {
+    flex: 1,
+    fontSize: 12
+  },
+  composerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8
+  },
+  inputWrapper: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    minHeight: 42,
+    maxHeight: 96,
+    gap: 8
+  },
+  textInput: {
+    flex: 1,
+    fontFamily: fontName.regular,
+    fontSize: 15,
+    lineHeight: 20,
+    paddingTop: Platform.OS === 'ios' ? 0 : 0,
+    paddingBottom: Platform.OS === 'ios' ? 2 : 0,
+    textAlignVertical: 'center'
+  },
+  charCounter: {
+    fontSize: 11,
+    fontVariant: ['tabular-nums']
+  },
+  sendButton: {
+    height: 42,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  sendButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24
+  },
+  modalCard: {
+    width: '100%',
+    borderRadius: 20,
+    padding: 22,
+    gap: 14
+  },
+  modalTitle: {
+    fontSize: 19
+  },
+  modalDescription: {
+    fontSize: 13.5,
+    lineHeight: 19
+  },
+  rulesBox: {
+    borderRadius: 14,
+    padding: 14,
+    gap: 8
+  },
+  ruleItem: {
+    fontSize: 13,
+    lineHeight: 19
+  },
+  modalButtonRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 2
+  },
+  modalCancelButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  modalConfirmButton: {
+    flex: 1.4,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  modalConfirmText: {
+    color: '#FFFFFF',
+    fontSize: 14.5
+  }
+});

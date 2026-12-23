@@ -3,6 +3,7 @@ import HomeBanner from '@/app/home/components/HomeBanner';
 import HomeBus from '@/app/home/components/HomeBus';
 import HomeCalendar from '@/app/home/components/HomeCalendar';
 import HomeHeader from '@/app/home/components/HomeHeader';
+import HomeLounge from '@/app/home/components/HomeLounge';
 import HomeMeal from '@/app/home/components/HomeMeal';
 import HomeOpenChat from '@/app/home/components/HomeOpenChat';
 import HomeRestaurantMap from '@/app/home/components/HomeRestaurantMap';
@@ -82,6 +83,7 @@ const Home = () => {
           <HomeRestaurantMap />
           <HomeWebsites />
         </View>
+        <HomeLounge />
         <HomeAnnouncement />
         <HomeNativeAdCard />
         <HomeBus />

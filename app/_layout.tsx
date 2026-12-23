@@ -32,6 +32,12 @@ Observe.configure({
   integrations: { 'expo-router': true }
 });
 
+// 앱 시작 직후 currentState가 'unknown'/null일 수 있으므로 명시적으로 숨겨진 상태만 비가시로 본다.
+const isAppVisible = () => {
+  const state = AppState.currentState;
+  return state !== 'background' && state !== 'inactive';
+};
+
 const AppLayout = () => {
   const [fontsLoaded, fontError] = useFonts(Fonts);
   const { markInteractive } = useObserve();
@@ -71,7 +77,8 @@ const AppLayout = () => {
         <ActionSheetProvider>
           <SWRConfig value={{
             provider: () => new Map(),
-            isVisible: () => true,
+            // 백그라운드/비활성 상태에서는 refreshInterval 폴링을 건너뛴다. 포그라운드로 돌아오면 initFocus가 재검증한다.
+            isVisible: isAppVisible,
             initFocus: (callback) => handleInitFocus(callback),
             keepPreviousData: true
           }}>
@@ -183,7 +190,7 @@ const Content = () => {
   return (
     <Stack screenOptions={{
       headerShown: false,
-      contentStyle: { backgroundColor: colors[theme][pathname === '/' || pathname === '/websites' ? 'background' : 'container'] }
+      contentStyle: { backgroundColor: colors[theme][pathname === '/' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container'] }
     }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
