@@ -79,7 +79,7 @@ const useInitializeDevice = () => {
     };
 
     initializeDevice();
-  }, [theme, campus, favoriteCafeteria]);
+  }, [deviceId, theme, campus, favoriteCafeteria]);
 
   return { isLoading, error }
 };
