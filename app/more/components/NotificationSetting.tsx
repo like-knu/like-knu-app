@@ -16,6 +16,12 @@ const NotificationSetting = () => {
         </FontText>
         <FontText style={[styles.chevron, { color: colors[theme].gray100 }]}>›</FontText>
       </Pressable>
+      <Pressable style={styles.row} onPress={() => router.push('/meal-alarm')}>
+        <FontText fontWeight="500" style={[styles.label, { color: colors[theme].contrast }]}>
+          식당메뉴 알림
+        </FontText>
+        <FontText style={[styles.chevron, { color: colors[theme].gray100 }]}>›</FontText>
+      </Pressable>
     </View>
   );
 };

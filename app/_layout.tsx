@@ -9,7 +9,7 @@ import http from '@/utils/http';
 import '@/utils/pushNotifications';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getAnalytics, logScreenView } from '@react-native-firebase/analytics';
+import { getAnalytics, logEvent, logScreenView } from '@react-native-firebase/analytics';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Observe, ObserveRoot, useObserve } from 'expo-observe';
@@ -175,7 +175,21 @@ const Content = () => {
       const data = response.notification.request.content.data as {
         url?: string;
         notificationId?: string | number;
+        type?: string;
+        cafeteriaId?: string;
+        mealType?: string;
       } | undefined;
+
+      if (data?.type === 'MEAL_MENU') {
+        logEvent(getAnalytics(), 'meal_alarm_open', { meal_type: data.mealType ?? '' });
+        // 같은 식당의 알림을 다시 눌러도 이동하도록 누른 시각을 함께 전달한다.
+        router.navigate({
+          pathname: '/meal',
+          params: { cafeteriaId: data.cafeteriaId ?? '', at: String(Date.now()) }
+        });
+        return;
+      }
+
       router.push({
         pathname: '/notification',
         params: {
@@ -236,6 +250,7 @@ const Content = () => {
           <Stack.Screen name="keyword/index" />
           <Stack.Screen name="library/index" />
           <Stack.Screen name="lounge/index" />
+          <Stack.Screen name="meal-alarm/index" />
           <Stack.Screen name="notification" />
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
           <Stack.Screen name="univ-club/index" />

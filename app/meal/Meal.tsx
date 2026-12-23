@@ -1,6 +1,8 @@
 import { useCafeterias } from '@/api/meal';
+import { useMealAlarm } from '@/api/mealAlarm';
 import CafeteriasSelector from '@/app/meal/components/CafeteriasSelector';
 import MealView from '@/app/meal/components/MealView';
+import BellIcon from '@/assets/icons/bell.svg';
 import PinAngleIcon from '@/assets/icons/pin-angle.svg';
 import MealBannerAd from '@/common/ads/MealBannerAd';
 import AnimatedPressable from '@/common/components/AnimatedPressable';
@@ -17,7 +19,8 @@ import { CafeteriaProps } from '@/types/mealTypes';
 import { sortPinElementTop } from '@/utils/data';
 import { useDeviceId } from '@/utils/device';
 import http from '@/utils/http';
-import React, { useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Carousel, type CarouselRef } from 'react-native-reanimated-carousel';
 
@@ -32,6 +35,11 @@ const Meal = () => {
   const carouselRef = React.useRef<CarouselRef>(null);
   const [carouselHeight, setCarouselHeight] = useState<number>(0);
   const { deviceId } = useDeviceId();
+  const router = useRouter();
+  const { data: mealAlarm } = useMealAlarm();
+  const isAlarmOn = (mealAlarm?.mealTypes.length ?? 0) > 0;
+  const { cafeteriaId: targetCafeteriaId, at: targetAt } = useLocalSearchParams<{ cafeteriaId?: string; at?: string }>();
+  const handledTargetAtRef = useRef<string | null>(null);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -47,6 +55,19 @@ const Meal = () => {
     setActiveIndex(index);
     carouselRef.current?.scrollTo({ index, animated: true });
   };
+
+  // 식당메뉴 알림을 눌러 들어오면 알림에 나온 식당을 바로 보여준다.
+  useEffect(() => {
+    if (!targetCafeteriaId || !targetAt || handledTargetAtRef.current === targetAt) return;
+    if (cafeteriaList.length === 0 || carouselHeight === 0) return;
+
+    handledTargetAtRef.current = targetAt;
+    const targetIndex = cafeteriaList.findIndex((cafeteria) => cafeteria.cafeteriaId === targetCafeteriaId);
+    if (targetIndex >= 0) {
+      setActiveIndex(targetIndex);
+      carouselRef.current?.scrollTo({ index: targetIndex, animated: false });
+    }
+  }, [targetCafeteriaId, targetAt, cafeteriaList, carouselHeight]);
 
   const reportDataStrange = () => {
     Alert.alert('메뉴 정보가 이상한가요?', '', [
@@ -129,6 +150,13 @@ const Meal = () => {
               activeIndex={activeIndex}
               handleOnPress={changeCafeteria}
             />
+            <AnimatedPressable style={{ padding: 4 }} animatedViewStyle={{ borderRadius: 8 }}
+                               onPress={() => router.push({
+                                 pathname: '/meal-alarm',
+                                 params: { cafeteriaId: cafeteriaList[activeIndex].cafeteriaId }
+                               })}>
+              <BellIcon width={24} height={24} fill={isAlarmOn ? colors[theme].blue : colors[theme].gray200} />
+            </AnimatedPressable>
             <AnimatedPressable style={{ padding: 4 }} animatedViewStyle={{ borderRadius: 8 }}
                                onPress={() => changeFavoriteCafeteria(cafeteriaList[activeIndex].cafeteriaId)}>
               <PinAngleIcon width={26} height={26}
