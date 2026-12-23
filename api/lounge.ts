@@ -102,8 +102,8 @@ export const useHomeLounge = () => {
   });
 };
 
-const fetchLoungeFeed = async (uri: string, campusFilter: LoungeCampusFilter, viewerId: string | null) => {
-  const response = await http.getWithParams<LoungeFeedData>(uri, {
+export const fetchLoungeFeed = async (campusFilter: LoungeCampusFilter, viewerId: string | null) => {
+  const response = await http.getWithParams<LoungeFeedData>('/api/lounge/posts', {
     campus: toServerCampus(campusFilter),
     deviceId: viewerId ?? undefined
   });
@@ -115,7 +115,7 @@ export const useLoungeFeed = (filter: LoungeCampusFilter, deviceId: string | nul
 
   return useSWR(
     ['/api/lounge/posts', filter, deviceId],
-    ([uri, campusFilter, viewerId]) => fetchLoungeFeed(uri, campusFilter, viewerId),
+    ([, campusFilter, viewerId]) => fetchLoungeFeed(campusFilter, viewerId),
     {
       refreshInterval: isFocused ? FEED_REFRESH_INTERVAL : 0
     }

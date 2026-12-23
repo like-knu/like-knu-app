@@ -4,6 +4,7 @@ import {
   deleteLoungePost,
   deleteLoungeReply,
   extractLoungeErrorMessage,
+  fetchLoungeFeed,
   LoungeCampusFilter,
   LoungePostItem,
   LoungeQuestionItem,
@@ -218,10 +219,15 @@ const LoungePage = () => {
 
     const openReply = async () => {
       // 화면에 남아 있던 목록에는 새 답글이 없을 수 있어 다시 불러온 뒤 찾는다.
-      const feed = await mutate().catch(() => undefined);
+      // mutate()는 실패해도 이전 목록을 돌려주므로, 사라진 글로 잘못 안내하지 않게 직접 불러온다.
+      const feed = await fetchLoungeFeed('all', deviceId).catch(() => null);
       if (cancelled) return;
       setPendingReplyId(null);
-      if (!feed) return;
+      if (!feed) {
+        showToast('라운지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      mutate(feed, { revalidate: false });
 
       const post = feed.posts.find((item) => item.replies.some((reply) => reply.replyId === pendingReplyId));
       const reply = post?.replies.find((item) => item.replyId === pendingReplyId);

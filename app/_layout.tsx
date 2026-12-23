@@ -4,9 +4,10 @@ import FavoriteContextProvider from '@/common/contexts/FavoriteContext';
 import ThemeContextProvider, { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
 import Fonts from '@/constants/fonts';
-import useInitializeDevice from '@/utils/device';
+import useInitializeDevice, { useDeviceId } from '@/utils/device';
 import http from '@/utils/http';
 import '@/utils/pushNotifications';
+import { refreshPushToken } from '@/utils/pushToken';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAnalytics, logEvent, logScreenView } from '@react-native-firebase/analytics';
@@ -98,7 +99,9 @@ const Content = () => {
   const [isSplashHidden, setIsSplashHidden] = useState(false);
   const hasInitializedAdsRef = useRef(false);
   const lastLoggedPathnameRef = useRef<string | null>(null);
-  useInitializeDevice();
+  const { isLoading: isInitializingDevice } = useInitializeDevice();
+  const { deviceId } = useDeviceId();
+  const hasRefreshedPushTokenRef = useRef(false);
 
   const isReady = (fontsLoaded || Boolean(fontError)) && isCampusLoaded;
   const hasCampus = Boolean(campus);
@@ -153,6 +156,13 @@ const Content = () => {
     }).then(() => {
     });
   }, [pathname, isReady, hasCampus]);
+
+  // 토큰은 서버에 등록된 기기에만 저장할 수 있으므로 기기 등록이 끝난 뒤에 보낸다.
+  useEffect(() => {
+    if (isInitializingDevice || !deviceId || hasRefreshedPushTokenRef.current) return;
+    hasRefreshedPushTokenRef.current = true;
+    refreshPushToken(deviceId);
+  }, [isInitializingDevice, deviceId]);
 
   useEffect(() => {
     if (!isReady || !hasCampus) return;
