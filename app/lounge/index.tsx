@@ -15,7 +15,7 @@ import Emoji from '@/common/components/Emoji';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
-import { Campuses } from '@/constants/campus';
+import { Campuses, campusName } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
 import { useArrivedIds } from '@/utils/arrivedIds';
 import { withAlpha } from '@/utils/color';
@@ -75,6 +75,8 @@ const LoungePage = () => {
     initialFilter === 'all' ? 'all' : (campus ?? 'all')
   );
   const [answeringQuestion, setAnsweringQuestion] = useState<LoungeQuestionItem | null>(null);
+  /** 입력창을 열어야 할 때마다 1씩 늘린다. */
+  const [focusRequest, setFocusRequest] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
   const isOpeningRef = useRef(false);
@@ -94,6 +96,8 @@ const LoungePage = () => {
 
   const accentColor = campus ? campusColors[campus] : palette.blue;
   const todayQuestion = data?.todayQuestion;
+  // 글은 항상 내 캠퍼스로 올라가므로, 다른 캠퍼스를 볼 때는 입력창 대신 내 캠퍼스로 가는 버튼을 보여준다.
+  const isOtherCampus = Boolean(campus) && selectedFilter !== 'all' && selectedFilter !== campus;
 
   const visiblePosts = useMemo(() => {
     if (!data?.posts) return [];
@@ -189,7 +193,6 @@ const LoungePage = () => {
 
   const submitPost = async (content: string, deviceId: string, campus: Campuses) => {
     const post = await createLoungePost(deviceId, campus, content, answeringQuestion?.questionId ?? null);
-    if (selectedFilter !== 'all' && selectedFilter !== campus) return;
     // 서버가 느려도 방금 쓴 글이 바로 보이도록 목록을 다시 불러오기 전에 넣는다.
     mutate(
       (current) =>
@@ -201,15 +204,33 @@ const LoungePage = () => {
     );
   };
 
+  const changeFilter = (filter: LoungeCampusFilter) => {
+    setSelectedFilter(filter);
+    setUnseenPostIds([]);
+    // 읽던 위치를 지키는 기능이 바뀐 목록에서 다시 아래로 내리지 않게 먼저 끈다.
+    setIsAtTop(true);
+    scrollToTop(false);
+  };
+
+  const startWriting = () => {
+    if (isOtherCampus && campus) changeFilter(campus);
+    setFocusRequest((prev) => prev + 1);
+  };
+
+  // 다른 캠퍼스에서 넘어올 때는 입력창이 새로 그려진 뒤에 연다.
+  useEffect(() => {
+    if (focusRequest === 0) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, [focusRequest]);
+
   const startAnswer = (question: LoungeQuestionItem) => {
     if (Platform.OS === 'ios') {
       Haptics.selectionAsync();
     }
     logEvent(getAnalytics(), 'lounge_question_tap', { question: question.question });
     setAnsweringQuestion(question);
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 50);
+    startWriting();
   };
 
   const renderPostCard = (post: LoungePostItem, isHotPinned = false) => {
@@ -265,11 +286,9 @@ const LoungePage = () => {
                   key={filter.key}
                   onPress={() => {
                     if (Platform.OS === 'ios') Haptics.selectionAsync();
-                    setSelectedFilter(filter.key);
-                    setUnseenPostIds([]);
-                    // 읽던 위치를 지키는 기능이 바뀐 목록에서 다시 아래로 내리지 않게 먼저 끈다.
-                    setIsAtTop(true);
-                    scrollToTop(false);
+                    // 입력창이 사라지는 캠퍼스로 바꾸면 키보드도 내린다.
+                    if (filter.key !== 'all' && filter.key !== campus) Keyboard.dismiss();
+                    changeFilter(filter.key);
                   }}
                   style={[
                     styles.filterChip,
@@ -292,7 +311,7 @@ const LoungePage = () => {
             })}
           </View>
           <FontText style={[styles.ttlCaption, { color: palette.gray100 }]}>
-            작성한 글은 24시간 뒤 자동으로 사라져요
+            글은 24시간 뒤 자동으로 사라져요
           </FontText>
         </View>
 
@@ -377,9 +396,11 @@ const LoungePage = () => {
                     <FontText fontWeight="600" style={[styles.emptyTitle, { color: palette.gray100 }]}>
                       아직 올라온 글이 없어요
                     </FontText>
-                    <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
-                      {todayQuestion ? '오늘의 질문에 가장 먼저 답해보세요!' : '첫 한마디를 남겨보세요!'}
-                    </FontText>
+                    {!isOtherCampus && (
+                      <FontText style={[styles.emptySubtitle, { color: palette.gray200 }]}>
+                        {todayQuestion ? '오늘의 질문에 가장 먼저 답해보세요!' : '첫 한마디를 남겨보세요!'}
+                      </FontText>
+                    )}
                   </View>
                 )
               }
@@ -423,6 +444,24 @@ const LoungePage = () => {
               </Pressable>
             </View>
           )}
+          replacement={isOtherCampus && campus ? (
+            <Pressable
+              onPress={() => {
+                if (Platform.OS === 'ios') Haptics.selectionAsync();
+                startWriting();
+              }}
+              accessibilityRole="button"
+              accessibilityHint="내 캠퍼스로 바꾸고 입력창을 열어요"
+              style={({ pressed }) => [
+                styles.writeButton,
+                { backgroundColor: withAlpha(accentColor, theme === 'dark' ? 0.2 : 0.1), opacity: pressed ? 0.7 : 1 }
+              ]}
+            >
+              <FontText fontWeight="700" style={[styles.writeButtonText, { color: accentColor }]}>
+                {`${campusName[campus].name}에 글쓰기`}
+              </FontText>
+            </Pressable>
+          ) : undefined}
           onSubmit={submitPost}
           onSubmitted={async (deviceId) => {
             setAnsweringQuestion(null);
@@ -443,6 +482,15 @@ const LoungePage = () => {
 export default LoungePage;
 
 const styles = StyleSheet.create({
+  writeButton: {
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  writeButtonText: {
+    fontSize: 14
+  },
   replyPreview: {
     flexDirection: 'row',
     alignItems: 'center',

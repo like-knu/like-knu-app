@@ -111,7 +111,7 @@ export const useLoungeActions = (mutate: KeyedMutator<LoungeFeedData>, onPostRem
         const reason = REPORT_REASONS[selectedIndex];
         try {
           await reportLoungeContent(deviceId, targetType, targetId, reason);
-          showToast('신고가 접수되었어요.', theme);
+          showToast('신고를 접수했어요.', theme);
           await mutate();
           revalidateHomePreview();
         } catch (err) {
@@ -165,7 +165,7 @@ export const useLoungeActions = (mutate: KeyedMutator<LoungeFeedData>, onPostRem
 
     showActionSheetWithOptions(
       {
-        options: ['신고하기', '이 작성자 차단하기', '취소'],
+        options: ['신고하기', '작성자 차단하기', '취소'],
         destructiveButtonIndex: 1,
         cancelButtonIndex: 2,
         userInterfaceStyle: theme

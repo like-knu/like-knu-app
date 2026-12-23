@@ -28,6 +28,8 @@ interface LoungeComposerProps {
   maxLength: number;
   /** 입력창 위에 보여줄 안내 */
   banner?: ReactNode;
+  /** 글을 쓸 수 없을 때 입력창 자리에 보여줄 내용. 쓰던 글은 그대로 남는다. */
+  replacement?: ReactNode;
   /** 글이나 답글을 등록한다. 실패하면 오류를 던진다. */
   onSubmit: (content: string, deviceId: string, campus: Campuses) => Promise<unknown>;
   onSubmitted: (deviceId: string) => void;
@@ -40,6 +42,7 @@ const LoungeComposer = ({
   placeholder,
   maxLength,
   banner,
+  replacement,
   onSubmit,
   onSubmitted,
   onFailed
@@ -125,45 +128,49 @@ const LoungeComposer = ({
         }
       ]}
     >
-      {banner}
+      {replacement ?? (
+        <>
+          {banner}
 
-      <View style={styles.composerRow}>
-        <View style={[styles.inputWrapper, { backgroundColor: palette.background }]}>
-          <TextInput
-            ref={inputRef}
-            value={draft}
-            onChangeText={setDraft}
-            placeholder={placeholder}
-            placeholderTextColor={palette.gray200}
-            style={[styles.textInput, { color: palette.contrast }]}
-            multiline
-            maxLength={maxLength}
-            keyboardAppearance={theme}
-            allowFontScaling={false}
-          />
-          {draft.length > 0 && (
-            <FontText style={[styles.charCounter, { color: palette.gray200 }]}>
-              {`${draft.length}/${maxLength}`}
-            </FontText>
-          )}
-        </View>
+          <View style={styles.composerRow}>
+            <View style={[styles.inputWrapper, { backgroundColor: palette.background }]}>
+              <TextInput
+                ref={inputRef}
+                value={draft}
+                onChangeText={setDraft}
+                placeholder={placeholder}
+                placeholderTextColor={palette.gray200}
+                style={[styles.textInput, { color: palette.contrast }]}
+                multiline
+                maxLength={maxLength}
+                keyboardAppearance={theme}
+                allowFontScaling={false}
+              />
+              {draft.length > 0 && (
+                <FontText style={[styles.charCounter, { color: palette.gray200 }]}>
+                  {`${draft.length}/${maxLength}`}
+                </FontText>
+              )}
+            </View>
 
-        <Pressable
-          onPress={handlePressSubmit}
-          disabled={!canSubmit}
-          style={({ pressed }) => [
-            styles.sendButton,
-            {
-              backgroundColor: canSubmit || isSubmitting ? accentColor : palette.gray200,
-              opacity: !canSubmit ? 0.5 : pressed ? 0.85 : 1
-            }
-          ]}
-        >
-          <FontText fontWeight="700" style={styles.sendButtonText}>
-            등록
-          </FontText>
-        </Pressable>
-      </View>
+            <Pressable
+              onPress={handlePressSubmit}
+              disabled={!canSubmit}
+              style={({ pressed }) => [
+                styles.sendButton,
+                {
+                  backgroundColor: canSubmit || isSubmitting ? accentColor : palette.gray200,
+                  opacity: !canSubmit ? 0.5 : pressed ? 0.85 : 1
+                }
+              ]}
+            >
+              <FontText fontWeight="700" style={styles.sendButtonText}>
+                등록
+              </FontText>
+            </Pressable>
+          </View>
+        </>
+      )}
 
       <Modal
         visible={showTermsModal}
@@ -180,15 +187,15 @@ const LoungeComposer = ({
               라운지 이용 규칙 안내
             </FontText>
             <FontText style={[styles.modalDescription, { color: palette.gray100 }]}>
-              모두가 기분 좋게 이용할 수 있도록 첫 글을 쓰기 전에 아래 규칙에 동의해 주세요.
+              모두가 기분 좋게 이용할 수 있도록 글이나 답글을 처음 남기기 전에 아래 규칙에 동의해 주세요.
             </FontText>
 
             <View style={[styles.rulesBox, { backgroundColor: palette.background }]}>
               <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
-                • 타인을 비방하거나 욕설·혐오 표현을 쓰지 않아요.
+                • 다른 사람을 비방하거나 욕설·혐오 표현을 쓰지 않아요.
               </FontText>
               <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
-                • 개인정보나 홍보 링크를 올리거나 도배하지 않아요.
+                • 개인정보나 홍보 링크를 올리지 않고, 도배하지 않아요.
               </FontText>
               <FontText style={[styles.ruleItem, { color: palette.contrast }]}>
                 • 신고가 누적되면 글이 즉시 숨겨지고 이용이 제한될 수 있어요.
