@@ -104,7 +104,7 @@ const NotificationPage = () => {
     }
 
     if (item.type === 'LOUNGE_REPLY' && item.targetId) {
-      router.push({ pathname: '/lounge', params: { replyId: item.targetId } });
+      router.push({ pathname: '/lounge/post', params: { replyId: item.targetId } });
       return;
     }
 

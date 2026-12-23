@@ -24,3 +24,12 @@ export const findClubCategoryColor = (categoryName: string) => {
     .find(value => value === foundCategoryColor![0])!;
   return clubCategoryColors[foundCategory].color;
 };
+
+/** #RRGGBB 색에 투명도(0~1)를 더한다. */
+export const withAlpha = (hexColor: string, alpha: number) => {
+  const alphaHex = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  const clean = hexColor.startsWith('#') ? hexColor.slice(1) : hexColor;
+  return `#${clean}${alphaHex}`;
+};
