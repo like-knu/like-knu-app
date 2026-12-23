@@ -42,13 +42,17 @@ const Meal = () => {
 
   useEffect(() => {
     setActiveIndex(0);
-    carouselRef.current?.scrollTo({ index: 0, animated: false });
 
     if (campus && cafeterias) {
       setCafeteriaList(favoriteCafeteria ? sortPinElementTop<CafeteriaProps>(cafeterias, cafeteria => cafeteria.cafeteriaId === favoriteCafeteria)
         : cafeterias);
     }
   }, [favoriteCafeteria, campus, cafeterias]);
+
+  // 목록이 바뀌면 캐러셀이 보던 위치를 유지하므로, 바뀐 목록이 반영된 뒤에 첫 식당으로 옮긴다.
+  useEffect(() => {
+    carouselRef.current?.scrollTo({ index: 0, animated: false });
+  }, [cafeteriaList]);
 
   const changeCafeteria = (index: number) => {
     setActiveIndex(index);
