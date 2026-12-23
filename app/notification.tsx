@@ -2,9 +2,13 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
   NotificationItem,
+  NotificationType,
   UNREAD_NOTIFICATION_KEY,
   useNotifications
 } from '@/api/notification';
+import BellEmoji from '@/assets/emojis/bell.svg';
+import CalendarEmoji from '@/assets/emojis/calendar.svg';
+import SpeechEmoji from '@/assets/emojis/speech.svg';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -12,9 +16,20 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { useDeviceId } from '@/utils/device';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { SvgProps } from 'react-native-svg';
 import { useSWRConfig } from 'swr';
+
+/** 전체 페이지에서 쓰는 아이콘과 맞춘다. */
+const TYPE_ICONS: Record<NotificationType, { Icon: ComponentType<SvgProps>; label: string }> = {
+  KEYWORD_MATCH: { Icon: BellEmoji, label: '키워드 알림' },
+  LOUNGE_REPLY: { Icon: SpeechEmoji, label: '라운지 답글' },
+  SCHEDULE: { Icon: CalendarEmoji, label: '학사일정' }
+};
+
+// 나중에 서버에 새로운 종류가 추가되어도 이 버전의 앱에서 오류가 나지 않게 한다.
+const DEFAULT_ICON = { Icon: BellEmoji, label: '알림' };
 
 const NotificationPage = () => {
   const { theme } = useTheme();
@@ -179,30 +194,42 @@ const NotificationPage = () => {
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.notificationId}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => onPressItem(item)}
-            style={[styles.row, {
-              borderBottomColor: colors[theme].gray300,
-              backgroundColor: item.read ? 'transparent' : colors[theme].background
-            }]}
-          >
-            <View style={styles.rowInner}>
-              <View style={[styles.unreadDot, { backgroundColor: item.read ? 'transparent' : colors[theme].blue }]} />
-              <View style={{ flex: 1 }}>
-                <FontText fontWeight="600" style={[styles.title, { color: colors[theme].contrast }]} numberOfLines={1}>
-                  {item.notificationTitle}
-                </FontText>
-                <FontText style={[styles.body, { color: colors[theme].gray100 }]} numberOfLines={2}>
-                  {item.notificationBody}
-                </FontText>
-                <FontText style={[styles.date, { color: colors[theme].gray200 }]}>
-                  {formatDate(item.notificationDate)}
-                </FontText>
+        renderItem={({ item }) => {
+          const { Icon, label } = TYPE_ICONS[item.type] ?? DEFAULT_ICON;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${item.read ? '' : '읽지 않음, '}${label}, ${item.notificationTitle}, ${item.notificationBody}, ${formatDate(item.notificationDate)}`}
+              onPress={() => onPressItem(item)}
+              style={[styles.row, {
+                borderBottomColor: colors[theme].gray300,
+                backgroundColor: item.read ? 'transparent' : colors[theme].background
+              }]}
+            >
+              <View style={styles.rowInner}>
+                <View>
+                  <Icon width={26} height={26} />
+                  {!item.read && (
+                    <View
+                      style={[styles.unreadDot, { backgroundColor: colors[theme].blue, borderColor: colors[theme].background }]}
+                    />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <FontText fontWeight="600" style={[styles.title, { color: colors[theme].contrast }]} numberOfLines={1}>
+                    {item.notificationTitle}
+                  </FontText>
+                  <FontText style={[styles.body, { color: colors[theme].gray100 }]} numberOfLines={2}>
+                    {item.notificationBody}
+                  </FontText>
+                  <FontText style={[styles.date, { color: colors[theme].gray200 }]}>
+                    {formatDate(item.notificationDate)}
+                  </FontText>
+                </View>
               </View>
-            </View>
-          </Pressable>
-        )}
+            </Pressable>
+          );
+        }}
         ListEmptyComponent={() => (
           !isReady ? (
             <View style={styles.empty}>
@@ -237,13 +264,16 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingHorizontal: 20,
     paddingVertical: 14,
-    gap: 10
+    gap: 14
   },
   unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginTop: 6
+    position: 'absolute',
+    top: -3,
+    right: -4,
+    width: 11,
+    height: 11,
+    borderRadius: 5.5,
+    borderWidth: 1.5
   },
   title: {
     fontSize: 15,
