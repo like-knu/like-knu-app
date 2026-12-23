@@ -6,6 +6,7 @@ import { campusName } from '@/constants/campus';
 import { UserThemeType } from '@/types/common';
 import http from '@/utils/http';
 import { getData, storeData } from '@/utils/storage';
+import { isAxiosError } from 'axios';
 import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import * as StoreReview from 'expo-store-review';
@@ -23,6 +24,9 @@ export interface DeviceRegistrationProps {
   favoriteCafeteria: string | null | undefined;
 }
 
+const REGISTRATION_RETRY_BASE_MS = 3_000;
+const REGISTRATION_RETRY_MAX_MS = 60_000;
+
 const useInitializeDevice = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<any>(null);
@@ -36,6 +40,22 @@ const useInitializeDevice = () => {
   const buildVersion = Application.nativeBuildVersion;
 
   useEffect(() => {
+    let cancelled = false;
+
+    /** 인터넷 없이 앱을 켠 경우 연결된 뒤에 등록되도록, 응답을 받지 못하면 간격을 늘려 가며 다시 시도한다. */
+    const registerDevice = async (registration: DeviceRegistrationProps) => {
+      for (let attempt = 0; !cancelled; attempt += 1) {
+        try {
+          await http.post<any, DeviceRegistrationProps>('/api/devices', registration);
+          return;
+        } catch (err) {
+          if (!isAxiosError(err) || err.response) throw err;
+          const delay = Math.min(REGISTRATION_RETRY_BASE_MS * 2 ** attempt, REGISTRATION_RETRY_MAX_MS);
+          await new Promise((resolve) => setTimeout(resolve, delay));
+        }
+      }
+    };
+
     const initializeDevice = async () => {
       if (campus) {
         try {
@@ -60,7 +80,7 @@ const useInitializeDevice = () => {
             await storeData('launchCount', `${parseInt(launchCount, 10) + 1}`);
           }
 
-          await http.post<any, DeviceRegistrationProps>('/api/devices', {
+          await registerDevice({
             deviceId: deviceId,
             platform: Platform.OS,
             modelName: modelName,
@@ -71,14 +91,18 @@ const useInitializeDevice = () => {
             favoriteCafeteria: favoriteCafeteria
           });
         } catch (err) {
-          setError(err);
+          if (!cancelled) setError(err);
         } finally {
-          setIsLoading(false);
+          // 값이 바뀌어 다시 시작한 경우에는 새로 시작한 등록이 끝날 때 처리한다.
+          if (!cancelled) setIsLoading(false);
         }
       }
     };
 
     initializeDevice();
+    return () => {
+      cancelled = true;
+    };
   }, [deviceId, theme, campus, favoriteCafeteria]);
 
   return { isLoading, error }

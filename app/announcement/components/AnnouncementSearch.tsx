@@ -33,7 +33,9 @@ const AnnouncementSearch = () => {
   }, [pathname]);
 
   const loadMore = () => {
-    if (!isValidating && !isLoading) {
+    // 앞 페이지를 받지 못했을 때도 부르면 연결이 끊긴 동안 요청이 끝없이 반복된다.
+    const hasLoadedAllPages = (data?.length ?? 0) >= size;
+    if (!isValidating && !isLoading && hasLoadedAllPages) {
       setSize(size + 1);
     }
   };
