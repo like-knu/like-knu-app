@@ -299,6 +299,7 @@ const Content = () => {
           <Stack.Screen name="library/index" />
           <Stack.Screen name="lounge/index" />
           <Stack.Screen name="lounge/post" />
+          <Stack.Screen name="lounge-blocks/index" />
           <Stack.Screen name="meal-alarm/index" />
           <Stack.Screen name="notification" />
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
