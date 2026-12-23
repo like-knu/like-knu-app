@@ -1,8 +1,11 @@
+import { saveLoungeBlocks } from '@/api/lounge';
 import { getData, storeData } from '@/utils/storage';
+import { useEffect } from 'react';
 import useSWR from 'swr';
 
 const LOUNGE_TERMS_ACCEPTED_KEY = 'loungeTermsAccepted';
 const LOUNGE_BLOCKED_AUTHORS_KEY = 'loungeBlockedAuthorTokens';
+const LOUNGE_SYNCED_BLOCKS_KEY = 'loungeSyncedBlocks';
 const BLOCKED_AUTHORS_SWR_KEY = 'local/loungeBlockedAuthors';
 
 const loadBlockedAuthors = async (): Promise<string[]> => {
@@ -17,6 +20,29 @@ const loadBlockedAuthors = async (): Promise<string[]> => {
     // 손상된 로컬 캐시 무시
   }
   return [];
+};
+
+/**
+ * 차단한 사람의 답글로 푸시가 오지 않도록 차단 목록을 서버에도 저장한다.
+ * 실패하면 기록을 남기지 않아 다음에 라운지를 열 때 다시 보낸다.
+ */
+const syncBlockedAuthors = async (deviceId: string, authorTokens: string[]) => {
+  // 차단 목록은 늘어나기만 하므로 개수로 이미 보냈는지 알 수 있다.
+  const version = `${deviceId}:${authorTokens.length}`;
+  if ((await getData(LOUNGE_SYNCED_BLOCKS_KEY)) === version) return;
+  try {
+    await saveLoungeBlocks(deviceId, authorTokens);
+    await storeData(LOUNGE_SYNCED_BLOCKS_KEY, version);
+  } catch {
+    // 화면에서는 이미 숨겨졌으므로 알리지 않는다.
+  }
+};
+
+export const useSyncBlockedLoungeAuthors = (deviceId: string | null, blockedAuthors: string[]) => {
+  useEffect(() => {
+    if (!deviceId || blockedAuthors.length === 0) return;
+    syncBlockedAuthors(deviceId, blockedAuthors);
+  }, [deviceId, blockedAuthors]);
 };
 
 export const useBlockedLoungeAuthors = () => {

@@ -1,6 +1,5 @@
 import { useCafeterias } from '@/api/meal';
 import { updateMealAlarm, useMealAlarm } from '@/api/mealAlarm';
-import { registerExpoPushToken } from '@/api/notification';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
 import { useFavoriteCafeteria } from '@/common/contexts/FavoriteContext';
@@ -9,8 +8,7 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { AlarmMealType, CafeteriaProps } from '@/types/mealTypes';
 import { useDeviceId } from '@/utils/device';
-import { registerForPushNotificationsAsync } from '@/utils/pushNotifications';
-import { storeData } from '@/utils/storage';
+import { enablePushNotifications } from '@/utils/pushToken';
 import * as Notifications from 'expo-notifications';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -81,17 +79,9 @@ const MealAlarmPage = () => {
 
   /** 푸시로만 전달되는 알림이라, 푸시를 받을 수 없으면 구독하지 않는다. */
   const ensurePushToken = async (deviceId: string) => {
-    let token: string | undefined;
-    try {
-      token = await registerForPushNotificationsAsync();
-    } catch {
-      return false;
-    }
-    if (!token) return false;
-    await registerExpoPushToken(deviceId, token);
-    await storeData('expoPushToken', token);
-    setIsPermissionGranted(true);
-    return true;
+    const enabled = await enablePushNotifications(deviceId);
+    if (enabled) setIsPermissionGranted(true);
+    return enabled;
   };
 
   const save = async (cafeteria: CafeteriaProps, mealTypes: AlarmMealType[], needsPushToken: boolean) => {

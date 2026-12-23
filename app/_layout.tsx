@@ -174,7 +174,7 @@ const Content = () => {
 
       const data = response.notification.request.content.data as {
         url?: string;
-        announcementId?: string;
+        targetId?: string;
         notificationId?: string | number;
         type?: string;
         cafeteriaId?: string;
@@ -191,11 +191,24 @@ const Content = () => {
         return;
       }
 
+      if (data?.type === 'LOUNGE_REPLY' && data.targetId) {
+        logEvent(getAnalytics(), 'lounge_reply_push_open');
+        router.navigate({
+          pathname: '/lounge',
+          params: {
+            replyId: data.targetId,
+            notificationId: data.notificationId != null ? String(data.notificationId) : '',
+            at: String(Date.now())
+          }
+        });
+        return;
+      }
+
       router.push({
         pathname: '/notification',
         params: {
           autoOpenUrl: data?.url ?? '',
-          autoOpenAnnouncementId: data?.announcementId ?? '',
+          autoOpenAnnouncementId: data?.type === 'KEYWORD_MATCH' ? data.targetId ?? '' : '',
           // 키워드 알림의 본문은 공지 제목이다.
           autoOpenTitle: data?.type === 'KEYWORD_MATCH' ? response.notification.request.content.body ?? '' : '',
           autoOpenNotificationId: data?.notificationId != null ? String(data.notificationId) : ''

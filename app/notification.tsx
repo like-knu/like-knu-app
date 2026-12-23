@@ -103,12 +103,17 @@ const NotificationPage = () => {
       markNotificationAsRead(deviceId, item.notificationId).catch(() => {});
     }
 
+    if (item.type === 'LOUNGE_REPLY' && item.targetId) {
+      router.push({ pathname: '/lounge', params: { replyId: item.targetId } });
+      return;
+    }
+
     if (item.notificationUrl) {
       router.push({
         pathname: '/announcement/details',
         params: {
           url: item.notificationUrl,
-          id: item.announcementId ?? '',
+          id: item.type === 'KEYWORD_MATCH' ? item.targetId ?? '' : '',
           // 키워드 알림의 본문은 공지 제목이다.
           title: item.type === 'KEYWORD_MATCH' ? item.notificationBody : '',
           isBookmark: 'false',

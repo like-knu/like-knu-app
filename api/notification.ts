@@ -2,7 +2,7 @@ import { useDeviceId } from '@/utils/device';
 import http, { extractBodyFromResponse, extractMessageFromResponse } from '@/utils/http';
 import useSWR from 'swr';
 
-export type NotificationType = 'KEYWORD_MATCH';
+export type NotificationType = 'KEYWORD_MATCH' | 'LOUNGE_REPLY';
 
 export interface NotificationItem {
   notificationId: string;
@@ -10,9 +10,9 @@ export interface NotificationItem {
   notificationTitle: string;
   notificationBody: string;
   notificationDate: string;
-  notificationUrl: string;
-  /** 공지 ID를 저장하기 전에 받은 알림에는 없다. */
-  announcementId?: string | null;
+  notificationUrl: string | null;
+  /** 알림이 가리키는 대상의 ID. 키워드 알림은 공지 ID, 라운지 알림은 답글 ID이고, 대상을 찾지 못한 예전 알림에는 없다. */
+  targetId?: string | null;
   read: boolean;
 }
 

@@ -1,6 +1,7 @@
 import { useKeywords } from '@/api/keyword';
 import { useMealAlarm } from '@/api/mealAlarm';
 import { useNotificationStatus } from '@/api/notification';
+import LoungeNotificationRow from '@/app/more/components/LoungeNotificationRow';
 import SettingRow from '@/app/more/components/SettingRow';
 import BellIcon from '@/assets/icons/bell.svg';
 import RestaurantIcon from '@/assets/icons/restaurant.svg';
@@ -24,6 +25,7 @@ const NotificationSetting = () => {
     <>
       <SettingRow icon={BellIcon} label="키워드 알림" value={keywordValue} onPress={() => router.push('/keyword')} />
       <SettingRow icon={RestaurantIcon} label="식당메뉴 알림" value={mealValue} onPress={() => router.push('/meal-alarm')} />
+      <LoungeNotificationRow />
     </>
   );
 };

@@ -1,5 +1,6 @@
 import { useCampus } from '@/common/contexts/CampusContext';
 import { Campuses, campusName } from '@/constants/campus';
+import { useDeviceId } from '@/utils/device';
 import http, { extractBodyFromResponse } from '@/utils/http';
 import { useIsFocused } from 'expo-router';
 import useSWR from 'swr';
@@ -101,19 +102,20 @@ export const useHomeLounge = () => {
   });
 };
 
+const fetchLoungeFeed = async (uri: string, campusFilter: LoungeCampusFilter, viewerId: string | null) => {
+  const response = await http.getWithParams<LoungeFeedData>(uri, {
+    campus: toServerCampus(campusFilter),
+    deviceId: viewerId ?? undefined
+  });
+  return extractBodyFromResponse<LoungeFeedData>(response);
+};
+
 export const useLoungeFeed = (filter: LoungeCampusFilter, deviceId: string | null) => {
   const isFocused = useIsFocused();
-  const fetcher = async (uri: string, campusFilter: LoungeCampusFilter, viewerId: string | null) => {
-    const response = await http.getWithParams<LoungeFeedData>(uri, {
-      campus: toServerCampus(campusFilter),
-      deviceId: viewerId ?? undefined
-    });
-    return extractBodyFromResponse<LoungeFeedData>(response);
-  };
 
   return useSWR(
     ['/api/lounge/posts', filter, deviceId],
-    ([uri, campusFilter, viewerId]) => fetcher(uri, campusFilter, viewerId),
+    ([uri, campusFilter, viewerId]) => fetchLoungeFeed(uri, campusFilter, viewerId),
     {
       refreshInterval: isFocused ? FEED_REFRESH_INTERVAL : 0
     }
@@ -184,6 +186,31 @@ export const reportLoungeContent = async (
     targetId,
     reason
   });
+};
+
+export interface LoungeNotificationSetting {
+  turnOn: boolean;
+}
+
+export const useLoungeNotification = () => {
+  const { deviceId } = useDeviceId();
+
+  const fetcher = async (uri: string, deviceId: string) => {
+    const response = await http.getWithParams<LoungeNotificationSetting>(uri, { deviceId });
+    return extractBodyFromResponse<LoungeNotificationSetting>(response);
+  };
+
+  return useSWR(deviceId ? ['/api/lounge/notification', deviceId] : null, ([uri, deviceId]) => fetcher(uri, deviceId));
+};
+
+export const updateLoungeNotification = async (deviceId: string, turnOn: boolean) => {
+  const response = await http.put<LoungeNotificationSetting, any>('/api/lounge/notification', { deviceId, turnOn });
+  return extractBodyFromResponse<LoungeNotificationSetting>(response);
+};
+
+/** 이미 서버에 있는 작성자는 건너뛰므로 전체 목록을 보내도 된다. */
+export const saveLoungeBlocks = async (deviceId: string, authorTokens: string[]) => {
+  await http.post<void, any>('/api/lounge/blocks', { deviceId, authorTokens });
 };
 
 export const extractLoungeErrorMessage = (error: any, fallback: string): string => {
