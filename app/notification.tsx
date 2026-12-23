@@ -108,6 +108,12 @@ const NotificationPage = () => {
       return;
     }
 
+    if (item.type === 'SCHEDULE' && item.targetId) {
+      // 학사일정 알림의 targetId는 달력에서 보여줄 날짜다.
+      router.push({ pathname: '/calendar', params: { date: item.targetId } });
+      return;
+    }
+
     if (item.notificationUrl) {
       router.push({
         pathname: '/announcement/details',

@@ -2,7 +2,7 @@ import { useDeviceId } from '@/utils/device';
 import http, { extractBodyFromResponse, extractMessageFromResponse } from '@/utils/http';
 import useSWR from 'swr';
 
-export type NotificationType = 'KEYWORD_MATCH' | 'LOUNGE_REPLY';
+export type NotificationType = 'KEYWORD_MATCH' | 'LOUNGE_REPLY' | 'SCHEDULE';
 
 export interface NotificationItem {
   notificationId: string;

@@ -220,6 +220,20 @@ const Content = () => {
         return;
       }
 
+      if (data?.type === 'SCHEDULE' && data.targetId) {
+        logEvent(getAnalytics(), 'schedule_alarm_open');
+        // targetId는 달력에서 보여줄 날짜다.
+        router.navigate({
+          pathname: '/calendar',
+          params: {
+            date: data.targetId,
+            notificationId: data.notificationId != null ? String(data.notificationId) : '',
+            at: String(Date.now())
+          }
+        });
+        return;
+      }
+
       router.push({
         pathname: '/notification',
         params: {
@@ -287,6 +301,7 @@ const Content = () => {
           <Stack.Screen name="meal-alarm/index" />
           <Stack.Screen name="notification" />
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
+          <Stack.Screen name="schedule-alarm/index" />
           <Stack.Screen name="univ-club/index" />
           <Stack.Screen name="univ-club/details" />
           <Stack.Screen name="websites/index" />
