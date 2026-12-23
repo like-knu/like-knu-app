@@ -76,7 +76,7 @@ const CampusSelectPage = () => {
             캠퍼스를 선택해 주세요
           </FontText>
           <FontText fontWeight="400" style={[styles.subtitle, { color: palette.gray100 }]}>
-            선택한 캠퍼스에 맞는 공지, 버스, 식당 정보를 보여드려요
+            선택한 캠퍼스에 맞는 공지, 셔틀버스, 식당 정보를 보여드려요
           </FontText>
         </View>
 

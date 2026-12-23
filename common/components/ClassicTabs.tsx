@@ -66,7 +66,7 @@ const ClassicTabs = () => {
           <BusFrontIcon fill={color} width={26} height={26} />
         ),
         tabBarLabel: ({ color }) => (
-          <FontText style={[styles.label, { color: color }]}>버스</FontText>
+          <FontText style={[styles.label, { color: color }]}>셔틀버스</FontText>
         )
       }} />
       <Tabs.Screen name="meal" options={{

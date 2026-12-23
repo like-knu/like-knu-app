@@ -2,7 +2,7 @@
 
 > 공주대학교 학생들을 위한 정보 제공 서비스
 
-공지사항, 시내버스와 셔틀버스 시간, 식단메뉴, 학사일정을 하나의 앱에서 확인하세요!  
+공지사항, 셔틀버스 시간, 식단메뉴, 학사일정을 하나의 앱에서 확인하세요!  
 
 <img src="https://github.com/FREEWAYseoul/.github/assets/69714701/39e1ddf2-9947-4dc2-884a-c80bdf6e4b85" width="20px" alt="#"/>**[iOS 다운로드](https://apps.apple.com/kr/app/id6499512208)**   
 <img src="https://github.com/FREEWAYseoul/.github/assets/69714701/0dfec54f-81d6-4f9b-97ee-8c17e142189e" width="20px" alt="#"/>**[Android 다운로드](https://play.google.com/store/apps/details?id=ac.knu.likeknu)**   
