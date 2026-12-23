@@ -11,6 +11,15 @@ import { determineTimeStatus } from '@/utils/date';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+/**
+ * 운영하지 않는 날에는 메뉴 대신 '운영없음' 같은 짧은 문구가 등록되므로, 메뉴가 이보다 적으면 별점을 받지 않는다.
+ * 서버가 식당메뉴 알림을 보낼지 정하는 기준과 같다.
+ */
+const MIN_MENU_COUNT_TO_RATE = 3;
+
+const hasRatableMenu = (menus: string | null) =>
+  (menus ?? '').split(/\s+/).filter(Boolean).length >= MIN_MENU_COUNT_TO_RATE;
+
 const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
   const operatingStatus = isToday ? determineTimeStatus(menu.operatingTime) : OperatingStatus.PREPARE as OperatingType;
   const { theme } = useTheme();
@@ -70,7 +79,7 @@ const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
       </Pressable>
       <View onLayout={onContentLayout}>
         <MenusItem menus={menu.menus} />
-        {menu.menuId && <MenuRating menuId={menu.menuId} />}
+        {menu.menuId && hasRatableMenu(menu.menus) && <MenuRating key={menu.menuId} menuId={menu.menuId} />}
       </View>
     </Animated.View>
   );

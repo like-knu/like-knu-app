@@ -56,10 +56,17 @@ export const useMenuRating = (menuId: string | null, deviceId: string | null, op
   );
 };
 
-export const updateMenuRating = async (menuId: string, deviceId: string, rating: number) => {
-  const response = await http.put<MenuRatingProps, { deviceId: string; rating: number }>(
-    `/api/v2/menus/${menuId}/rating`,
-    { deviceId, rating }
+/** rating이 null이면 별점을 취소한다. */
+export const updateMenuRating = async (menuId: string, deviceId: string, rating: number | null) => {
+  const uri = `/api/v2/menus/${menuId}/rating`;
+  if (rating === null) {
+    const response = await http.deleteWithParams<MenuRatingProps>(uri, { deviceId });
+    return extractBodyFromResponse<MenuRatingProps>(response);
+  }
+  // toggle을 보내지 않으면 서버가 같은 별점을 다시 받았을 때 취소로 처리한다.
+  const response = await http.put<MenuRatingProps, { deviceId: string; rating: number; toggle: boolean }>(
+    uri,
+    { deviceId, rating, toggle: false }
   );
   return extractBodyFromResponse<MenuRatingProps>(response);
 };
