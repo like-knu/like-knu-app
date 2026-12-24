@@ -6,9 +6,11 @@ import {
   useLoungeFeed
 } from '@/api/lounge';
 import LoungeComposer from '@/app/lounge/components/LoungeComposer';
+import LoungeGuideModal from '@/app/lounge/components/LoungeGuideModal';
 import NewItemsButton from '@/app/lounge/components/NewItemsButton';
 import PostCard from '@/app/lounge/components/PostCard';
 import { useReplyBell } from '@/utils/useReplyBell';
+import InfoIcon from '@/assets/icons/info-circle-fill.svg';
 import XMarkIcon from '@/assets/icons/xmark.svg';
 import BackHeader from '@/common/components/BackHeader';
 import Emoji from '@/common/components/Emoji';
@@ -55,6 +57,8 @@ const MAX_POST_LENGTH = 120;
 /** 맨 위로 보는 스크롤 거리 */
 const TOP_THRESHOLD = 16;
 const SCROLL_AFTER_POST_MS = 100;
+const INFO_ICON_SIZE = 18;
+const HEADER_GAP = 6;
 
 const CAMPUS_FILTERS: { key: LoungeCampusFilter; label: string }[] = [
   { key: 'all', label: '전체' },
@@ -79,6 +83,7 @@ const LoungePage = () => {
   /** 입력창을 열어야 할 때마다 1씩 늘린다. */
   const [focusRequest, setFocusRequest] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
   const isOpeningRef = useRef(false);
   const listRef = useRef<FlatList>(null);
@@ -274,7 +279,25 @@ const LoungePage = () => {
   return (
     <View style={[styles.root, { paddingTop: top, paddingLeft: left, paddingRight: right, backgroundColor: palette.background }]}>
       <KeyboardAvoidingView style={[styles.flex, contentWidth]} behavior="padding">
-        <BackHeader title="캠퍼스 라운지" button={replyBell} />
+        <BackHeader
+          title={
+            <View style={styles.header}>
+              <FontText fontWeight="600" style={styles.headerTitle}>캠퍼스 라운지</FontText>
+              <Pressable
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setIsGuideOpen(true);
+                }}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel="라운지 안내"
+              >
+                <InfoIcon width={INFO_ICON_SIZE} height={INFO_ICON_SIZE} color={palette.gray200} />
+              </Pressable>
+            </View>
+          }
+          button={replyBell}
+        />
 
         <View style={styles.filterSection}>
           <View style={styles.filterChips}>
@@ -476,6 +499,7 @@ const LoungePage = () => {
           onFailed={() => mutate()}
         />
       </KeyboardAvoidingView>
+      {isGuideOpen && <LoungeGuideModal accentColor={accentColor} onClose={() => setIsGuideOpen(false)} />}
     </View>
   );
 };
@@ -483,6 +507,16 @@ const LoungePage = () => {
 export default LoungePage;
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: HEADER_GAP,
+    // 제목이 화면 가운데에 오도록 오른쪽 아이콘만큼 왼쪽을 비운다.
+    paddingLeft: INFO_ICON_SIZE + HEADER_GAP
+  },
+  headerTitle: {
+    fontSize: 20
+  },
   writeButton: {
     height: 42,
     borderRadius: 14,
