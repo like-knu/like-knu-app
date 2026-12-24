@@ -277,6 +277,8 @@ const TrayRankingPage = () => {
       <BackHeader title="이번 주 순위" />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: bottom + 20 }]}
+        // 닉네임 창에서 키보드가 열려 있어도 버튼이 한 번에 눌리게 한다.
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
       >
         {data ? (
