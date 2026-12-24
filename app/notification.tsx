@@ -1,4 +1,5 @@
 import {
+  isAnnouncementNotification,
   markAllNotificationsAsRead,
   markNotificationAsRead,
   NotificationItem,
@@ -8,6 +9,7 @@ import {
 } from '@/api/notification';
 import BellEmoji from '@/assets/emojis/bell.svg';
 import CalendarEmoji from '@/assets/emojis/calendar.svg';
+import GraduationCapEmoji from '@/assets/emojis/graduation-cap.svg';
 import SpeechEmoji from '@/assets/emojis/speech.svg';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
@@ -24,6 +26,7 @@ import { useSWRConfig } from 'swr';
 /** 전체 페이지에서 쓰는 아이콘과 맞춘다. */
 const TYPE_ICONS: Record<NotificationType, { Icon: ComponentType<SvgProps>; label: string }> = {
   KEYWORD_MATCH: { Icon: BellEmoji, label: '키워드 알림' },
+  DEPARTMENT: { Icon: GraduationCapEmoji, label: '학과 공지' },
   LOUNGE_REPLY: { Icon: SpeechEmoji, label: '라운지 답글' },
   SCHEDULE: { Icon: CalendarEmoji, label: '학사일정' }
 };
@@ -134,9 +137,9 @@ const NotificationPage = () => {
         pathname: '/announcement/details',
         params: {
           url: item.notificationUrl,
-          id: item.type === 'KEYWORD_MATCH' ? item.targetId ?? '' : '',
-          // 키워드 알림의 본문은 공지 제목이다.
-          title: item.type === 'KEYWORD_MATCH' ? item.notificationBody : '',
+          id: isAnnouncementNotification(item.type) ? item.targetId ?? '' : '',
+          // 공지 알림의 본문은 공지 제목이다.
+          title: isAnnouncementNotification(item.type) ? item.notificationBody : '',
           isBookmark: 'false',
           isAd: 'false'
         }

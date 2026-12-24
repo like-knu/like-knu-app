@@ -1,3 +1,4 @@
+import { isAnnouncementNotification } from '@/api/notification';
 import CampusContextProvider, { useCampus } from '@/common/contexts/CampusContext';
 import DeviceIdContextProvider from '@/common/contexts/DeviceIdContext';
 import FavoriteContextProvider from '@/common/contexts/FavoriteContext';
@@ -243,13 +244,14 @@ const Content = () => {
         return;
       }
 
+      const isAnnouncement = isAnnouncementNotification(data?.type);
       router.push({
         pathname: '/notification',
         params: {
           autoOpenUrl: data?.url ?? '',
-          autoOpenAnnouncementId: data?.type === 'KEYWORD_MATCH' ? data.targetId ?? '' : '',
-          // 키워드 알림의 본문은 공지 제목이다.
-          autoOpenTitle: data?.type === 'KEYWORD_MATCH' ? response.notification.request.content.body ?? '' : '',
+          autoOpenAnnouncementId: isAnnouncement ? data?.targetId ?? '' : '',
+          // 공지 알림의 본문은 공지 제목이다.
+          autoOpenTitle: isAnnouncement ? response.notification.request.content.body ?? '' : '',
           autoOpenNotificationId: data?.notificationId != null ? String(data.notificationId) : ''
         }
       });
@@ -301,6 +303,8 @@ const Content = () => {
           <Stack.Screen name="calendar/index" />
           <Stack.Screen name="calendar/search" />
           <Stack.Screen name="campus-map/index" />
+          <Stack.Screen name="department/index" />
+          <Stack.Screen name="department/select" />
           <Stack.Screen name="emoji-license/index" />
           <Stack.Screen name="features/index" />
           <Stack.Screen name="keyword/index" />

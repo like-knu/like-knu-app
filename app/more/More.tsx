@@ -1,8 +1,10 @@
+import { useMyDepartment } from '@/api/department';
 import CampusSetting from '@/app/more/components/CampusSetting';
 import NotificationSetting from '@/app/more/components/NotificationSetting';
 import SettingRow from '@/app/more/components/SettingRow';
 import SettingSection from '@/app/more/components/SettingSection';
 import ThemeSetting from '@/app/more/components/ThemeSetting';
+import DepartmentIcon from '@/assets/icons/book-bookmark.svg';
 import BookmarkIcon from '@/assets/icons/bookmark-fill.svg';
 import ChatIcon from '@/assets/icons/chat-fill.svg';
 import StarIcon from '@/assets/icons/star.svg';
@@ -24,6 +26,12 @@ const More = () => {
   const router = useRouter();
   const tabBarInset = useTabBarInset();
   const { blockedAuthors } = useBlockedLoungeAuthors();
+  const { data: myDepartment } = useMyDepartment();
+  // 불러오지 못했을 때 고르지 않은 것으로 오해하지 않도록 상태를 표시하지 않는다.
+  const departmentValue = myDepartment && (
+    !myDepartment.department ? '학과 선택하기'
+      : myDepartment.department.collecting ? `알림 ${myDepartment.notification ? '켜짐' : '꺼짐'}` : undefined
+  );
 
   return (
     <PageLayout edges={['top']} style={{ backgroundColor: colors[theme].background }}>
@@ -36,6 +44,14 @@ const More = () => {
       >
         <SettingSection title="내 캠퍼스">
           <CampusSetting />
+        </SettingSection>
+        <SettingSection title="우리 학과">
+          <SettingRow
+            icon={DepartmentIcon}
+            label={myDepartment?.department?.name ?? '학과 공지'}
+            value={departmentValue}
+            onPress={() => router.push(myDepartment?.department === null ? '/department/select' : '/department')}
+          />
         </SettingSection>
         <SettingSection title="알림">
           <NotificationSetting />

@@ -3,6 +3,7 @@ import BellEmoji from '@/assets/emojis/bell.svg';
 import BentoEmoji from '@/assets/emojis/bento.svg';
 import CalendarEmoji from '@/assets/emojis/calendar.svg';
 import GameEmoji from '@/assets/emojis/game.svg';
+import GraduationCapEmoji from '@/assets/emojis/graduation-cap.svg';
 import NoodlesEmoji from '@/assets/emojis/noodles.svg';
 import SpeechEmoji from '@/assets/emojis/speech.svg';
 import MapIcon from '@/assets/icons/blue-map.svg';
@@ -51,6 +52,7 @@ export const FEATURE_SECTIONS: { title: string; features: Feature[] }[] = [
 ];
 
 export const ALARM_FEATURES: Feature[] = [
+  { name: '학과 공지 알림', Icon: GraduationCapEmoji, href: '/department' },
   { name: '식당메뉴 알림', Icon: BentoEmoji, href: '/meal-alarm' },
   { name: '학사일정 알림', Icon: CalendarEmoji, href: '/schedule-alarm' },
   { name: '키워드 알림', Icon: BellEmoji, href: '/keyword' }
