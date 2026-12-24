@@ -10,7 +10,13 @@ import FontText from '@/common/text/FontText';
 import colors, { campusColors } from '@/constants/colors';
 import { TrayRecord } from '@/constants/trayStacking';
 import { RankingStatus, useTrayRanking } from '@/utils/trayRanking';
-import { EMPTY_RECORD, loadBestRecord, saveBestRecord, shouldAskNickname } from '@/utils/trayStackingStorage';
+import {
+  EMPTY_RECORD,
+  hasAskedNickname,
+  loadBestRecord,
+  markNicknameAsked,
+  saveBestRecord
+} from '@/utils/trayStackingStorage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
@@ -66,7 +72,10 @@ const TrayStackingPage = () => {
     if (!canAskNickname) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      if (await shouldAskNickname() && !cancelled) setIsNicknameModalOpen(true);
+      if (await hasAskedNickname() || cancelled) return;
+      setIsNicknameModalOpen(true);
+      // 창을 띄우지 못했으면 다음에 다시 묻도록, 띄운 뒤에 기억한다.
+      markNicknameAsked();
     }, NICKNAME_DELAY_MS);
     return () => {
       cancelled = true;

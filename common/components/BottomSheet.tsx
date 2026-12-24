@@ -66,7 +66,7 @@ const BottomSheet = ({ ref, onClose, style, children }: BottomSheetProps) => {
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     sheetHeight.set(nativeEvent.layout.height);
-    if (isOpenedRef.current) return;
+    if (isOpenedRef.current || isClosingRef.current) return;
     isOpenedRef.current = true;
     progress.set(withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.cubic) }));
   };

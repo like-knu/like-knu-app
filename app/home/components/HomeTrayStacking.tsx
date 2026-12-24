@@ -9,7 +9,7 @@ import { logFeatureOpen } from '@/constants/features';
 import { TRAY_HEIGHT } from '@/constants/trayStacking';
 import { loadBestRecord } from '@/utils/trayStackingStorage';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 /** 게임 화면처럼 조금씩 어긋나게 쌓은 그림. 위에서부터 그린다. */
@@ -19,6 +19,8 @@ const TRAYS = [
   { level: 14, trayWidth: 70, left: 5 }
 ];
 const TRAY_SCALE = 0.85;
+/** 홈에 돌아올 때 순위를 다시 부르는 최소 간격 */
+const REFRESH_INTERVAL_MS = 60_000;
 
 const getDescription = (leaderboard: TrayLeaderboard | undefined, bestFloors: number) => {
   if (leaderboard?.me) return `이번 주 ${leaderboard.me.rank}위 · ${leaderboard.me.score}층`;
@@ -35,10 +37,14 @@ const HomeTrayStacking = () => {
   const router = useRouter();
   const { data: leaderboard, mutate } = useTrayLeaderboard();
   const [bestFloors, setBestFloors] = useState(0);
+  // 처음에는 SWR이 불러오므로 그때부터 센다.
+  const refreshedAtRef = useRef(Date.now());
 
-  // 게임을 하고 돌아왔을 때 새 기록과 순위가 바로 보이게 한다.
+  // 내 기록과 순위는 게임에서 기록을 보낼 때 바뀌므로, 여기서는 다른 사람의 기록만 가끔 반영한다.
   useFocusEffect(useCallback(() => {
     loadBestRecord().then(({ floors }) => setBestFloors(floors));
+    if (Date.now() - refreshedAtRef.current < REFRESH_INTERVAL_MS) return;
+    refreshedAtRef.current = Date.now();
     mutate().catch(() => {});
   }, [mutate]));
 
