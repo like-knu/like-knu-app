@@ -1,6 +1,6 @@
 import BentoEmoji from '@/assets/emojis/bento.svg';
 import CalendarEmoji from '@/assets/emojis/calendar.svg';
-import SchoolEmoji from '@/assets/emojis/school.svg';
+import GameEmoji from '@/assets/emojis/game.svg';
 import SpeechEmoji from '@/assets/emojis/speech.svg';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
 import MapIcon from '@/assets/icons/blue-map.svg';
@@ -26,6 +26,12 @@ interface NewFeature {
 /** 새 버전을 낼 때 그 버전의 기능으로 바꾼다. 한 화면에 들어오도록 4~5개까지만 둔다. */
 const NEW_FEATURES: NewFeature[] = [
   {
+    Icon: GameEmoji,
+    title: '식판 쌓기',
+    description: '식판을 쌓으며 캠퍼스끼리 순위를 겨뤄요',
+    href: '/tray-stacking'
+  },
+  {
     Icon: SpeechEmoji,
     title: '캠퍼스 라운지',
     description: '익명으로 편하게 이야기를 나눠요',
@@ -48,12 +54,6 @@ const NEW_FEATURES: NewFeature[] = [
     title: '학사일정 알림',
     description: '수강신청 같은 중요한 일정을 알려드려요',
     href: '/schedule-alarm'
-  },
-  {
-    Icon: SchoolEmoji,
-    title: '학교 사이트 바로가기',
-    description: '포털, LMS, 수강신청 사이트를 모았어요',
-    href: '/websites'
   }
 ];
 
