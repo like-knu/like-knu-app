@@ -11,7 +11,8 @@ import { checkServerStatusWithRetry } from '@/utils/serverStatus';
 import { showToast } from '@/utils/toast';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getAnalytics, logEvent, logScreenView } from '@react-native-firebase/analytics';
+import { getAnalytics, logEvent, logScreenView, setAnalyticsCollectionEnabled } from '@react-native-firebase/analytics';
+import * as Application from 'expo-application';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Observe, ObserveRoot, useObserve } from 'expo-observe';
@@ -29,6 +30,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SWRConfig } from 'swr';
 
 SplashScreen.preventAutoHideAsync();
+
+// 베타앱은 출시 앱과 같은 Firebase 프로젝트를 쓰므로, 테스트한 기록이 섞이지 않게 집계를 끈다.
+if (Application.applicationId?.endsWith('.beta')) {
+  setAnalyticsCollectionEnabled(getAnalytics(), false).catch(() => {});
+}
 
 // configure()는 호출할 때마다 전체 설정을 교체하므로 옵션은 이 한 곳에서만 지정한다.
 Observe.configure({
