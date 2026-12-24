@@ -238,7 +238,7 @@ const Leaderboard = ({ data }: { data: TrayLeaderboard }) => {
 
       <Card
         title="개인 순위"
-        description={data.playerCount > 0 ? `${data.playerCount}명 참가 · 층수가 같으면 딱 맞춘 횟수가 많은 순` : undefined}
+        description={data.playerCount > 0 ? `${data.playerCount}명 참가 · 층수가 같으면 딱 맞춘 횟수순` : undefined}
       >
         {top.length === 0 ? (
           <FontText style={[styles.body, { color: palette.gray100 }]}>이번 주 첫 기록을 남겨보세요</FontText>

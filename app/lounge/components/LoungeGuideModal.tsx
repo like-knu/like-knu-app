@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 const GUIDES = [
   {
     title: '닉네임은 매일 바뀌어요',
-    description: '대신 같은 글에 답글을 이어서 달면 닉네임이 그대로예요.'
+    description: '같은 글에 계속 답글을 달 때는 닉네임이 바뀌지 않아요.'
   },
   {
     title: '글은 24시간 동안 보여요',

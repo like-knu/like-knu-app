@@ -22,6 +22,17 @@ const withAlpha = (hexColor: string, alpha: number) => {
 
 const ROLLING_INTERVAL = 4_000;
 
+const QuestionChip = () => {
+  const { theme } = useTheme();
+  const palette = colors[theme];
+
+  return (
+    <View style={[styles.campusChip, { backgroundColor: palette.background }]}>
+      <FontText fontWeight="600" style={[styles.campusChipText, { color: palette.gray100 }]}>오늘의 질문</FontText>
+    </View>
+  );
+};
+
 /** 글을 한 줄씩 돌려 보여준다. 시스템의 '동작 줄이기' 설정이 켜져 있으면 애니메이션 없이 글만 바뀐다. */
 const LoungeTicker = ({ posts }: { posts: LoungePreviewItem[] }) => {
   const { theme } = useTheme();
@@ -68,13 +79,7 @@ const LoungeTicker = ({ posts }: { posts: LoungePreviewItem[] }) => {
               </FontText>
             </View>
           )}
-          {item.question && (
-            <View style={[styles.campusChip, { backgroundColor: palette.background }]}>
-              <FontText fontWeight="600" style={[styles.campusChipText, { color: palette.gray100 }]}>
-                오늘의 질문
-              </FontText>
-            </View>
-          )}
+          {item.question && <QuestionChip />}
           <FontText style={styles.previewContent} numberOfLines={1}>
             {item.content.replace(/\s+/g, ' ')}
           </FontText>
@@ -148,11 +153,11 @@ const HomeLounge = () => {
       {data === undefined ? (
         <ActivityIndicator style={styles.loading} />
       ) : visiblePosts.length === 0 ? (
-        <View style={styles.emptyRow}>
-          <FontText style={[styles.emptyText, { color: palette.gray100 }]}>
-            캠퍼스 소식을 가장 먼저 남겨보세요
+        <View style={styles.previewRow}>
+          {data.todayQuestion && <QuestionChip />}
+          <FontText style={styles.previewContent} numberOfLines={1}>
+            {data.todayQuestion ?? '요즘 어떻게 지내세요?'}
           </FontText>
-          <Emoji name="speech" size={16} />
         </View>
       ) : (
         <LoungeTicker posts={visiblePosts} />
@@ -198,14 +203,6 @@ const styles = StyleSheet.create({
   },
   loading: {
     paddingVertical: 8
-  },
-  emptyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4
-  },
-  emptyText: {
-    fontSize: 13
   },
   ticker: {
     height: 22,

@@ -28,7 +28,7 @@ const NEW_FEATURES: NewFeature[] = [
   {
     Icon: GameEmoji,
     title: '식판 쌓기',
-    description: '식판을 쌓으며 캠퍼스끼리 순위를 겨뤄요',
+    description: '식판을 높이 쌓고 캠퍼스끼리 겨뤄요',
     href: '/tray-stacking'
   },
   {
