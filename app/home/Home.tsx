@@ -5,6 +5,7 @@ import HomeHeader from '@/app/home/components/HomeHeader';
 import HomeLounge from '@/app/home/components/HomeLounge';
 import HomeMeal from '@/app/home/components/HomeMeal';
 import HomeShortcuts from '@/app/home/components/HomeShortcuts';
+import HomeTrayStacking from '@/app/home/components/HomeTrayStacking';
 import HomeNativeAdCard from '@/common/ads/HomeNativeAdCard';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -72,6 +73,7 @@ const Home = () => {
         <HomeBanner />
         <HomeShortcuts />
         <HomeLounge />
+        <HomeTrayStacking />
         <HomeAnnouncement />
         <HomeNativeAdCard />
         <View style={{ flexDirection: 'row', marginTop: 10, gap: 10 }}>

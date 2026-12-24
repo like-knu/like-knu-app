@@ -306,6 +306,8 @@ const Content = () => {
           <Stack.Screen name="notification" />
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
           <Stack.Screen name="schedule-alarm/index" />
+          <Stack.Screen name="tray-stacking/index" />
+          <Stack.Screen name="tray-stacking/ranking" />
           <Stack.Screen name="univ-club/index" />
           <Stack.Screen name="univ-club/details" />
           <Stack.Screen name="websites/index" />

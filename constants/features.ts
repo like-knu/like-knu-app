@@ -2,6 +2,7 @@
 import BellEmoji from '@/assets/emojis/bell.svg';
 import BentoEmoji from '@/assets/emojis/bento.svg';
 import CalendarEmoji from '@/assets/emojis/calendar.svg';
+import GameEmoji from '@/assets/emojis/game.svg';
 import NoodlesEmoji from '@/assets/emojis/noodles.svg';
 import SpeechEmoji from '@/assets/emojis/speech.svg';
 import MapIcon from '@/assets/icons/blue-map.svg';
@@ -36,7 +37,8 @@ export const FEATURE_SECTIONS: { title: string; features: Feature[] }[] = [
       CAMPUS_MAP,
       { name: '라운지', Icon: SpeechEmoji, href: '/lounge', isNew: true },
       RESTAURANT_MAP,
-      UNIV_CLUB
+      UNIV_CLUB,
+      { name: '식판 쌓기', Icon: GameEmoji, href: '/tray-stacking', isNew: true }
     ]
   },
   {
