@@ -9,8 +9,7 @@ import { useTabBarInset } from '@/utils/tabBar';
 import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetModalProvider
+  BottomSheetModal
 } from '@gorhom/bottom-sheet';
 import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics';
 import { useIsFocused } from 'expo-router';
@@ -67,7 +66,7 @@ const ShuttleBus = () => {
   ), []);
 
   return (
-    <BottomSheetModalProvider>
+    <>
       <FlatList
         contentContainerStyle={[styles.container, { paddingBottom: tabBarInset }]}
         data={data}
@@ -105,7 +104,7 @@ const ShuttleBus = () => {
       >
         <ShuttleBusView shuttleId={shuttleId} note={note} />
       </BottomSheetModal>
-    </BottomSheetModalProvider>
+    </>
   );
 };
 
