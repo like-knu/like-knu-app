@@ -63,7 +63,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
   const disabledReason = isUnavailable
     ? '지금은 챗봇을 사용할 수 없어요'
     : isRemoving ? '대화를 삭제하고 있어요'
-    : isExhausted && !isAnswering ? '오늘 질문을 모두 사용했어요. 내일 다시 물어보세요' : null;
+    : isExhausted && !isAnswering ? '오늘 질문 횟수를 모두 썼어요. 내일 다시 질문해 주세요' : null;
   const canAsk = loadState === 'ready' && !isAnswering && !disabledReason;
 
   const submit = async (question: string, isDraft = false) => {
@@ -250,7 +250,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
         draft={draft}
         onChangeDraft={setDraft}
         disabledReason={disabledReason}
-        notice={`${typeof remaining === 'number' ? `오늘 ${remaining}번 남음 · ` : ''}중요한 내용은 원문을 확인해 주세요`}
+        notice={`${typeof remaining === 'number' ? `오늘 ${remaining}번 남음 · ` : ''}중요한 내용은 공지 원문을 확인해 주세요`}
         isAnswering={isAnswering}
         canStop={canStop}
         onSubmit={() => submit(draft, true)}

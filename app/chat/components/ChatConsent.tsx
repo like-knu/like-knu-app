@@ -8,12 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /** 내용을 바꾸면 utils/chatStorage의 CONSENT_VERSION도 올린다. */
 const CONSENTS = [
   {
-    title: '질문을 해외의 AI에 보내요',
-    description: '답변을 만들기 위해 질문, 이어서 나눈 대화, 선택한 캠퍼스와 학과를 미국 회사 Anthropic의 AI에 보내요.'
+    title: 'AI가 학교 정보를 찾아 답해요',
+    description: '질문과 대화 내용, 선택한 캠퍼스와 학과를 AI에 보내 답변을 만들어요. 전화번호나 계좌번호는 가리고 보내요.'
   },
   {
-    title: '대화는 30일 동안 보관해요',
-    description: '30일이 지나면 자동으로 지워요. 보고 있는 대화는 언제든지 바로 지울 수 있어요.'
+    title: '대화는 30일 뒤 자동으로 삭제돼요',
+    description: '보고 있는 대화는 언제든지 바로 지울 수 있어요.'
   },
   {
     title: '개인정보는 입력하지 마세요',
@@ -24,6 +24,9 @@ const CONSENTS = [
     description: '신청 기간이나 금액처럼 중요한 내용은 원문 공지를 꼭 확인해 주세요.'
   }
 ];
+
+/** 대화를 받는 회사와 나라. 동의하기 전에 볼 수 있어야 하므로 스크롤 밖에 둔다. */
+const PROCESSOR = 'AI 처리: Anthropic(미국) · 자세한 내용은 개인정보처리방침 참고';
 
 interface ChatConsentProps {
   accentColor: string;
@@ -52,7 +55,7 @@ const ChatConsent = ({ accentColor, onAccept }: ChatConsentProps) => {
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(bottom, 12) }]}>
         <FontText style={[styles.notice, { color: palette.gray100 }]}>
-          동의하지 않아도 챗봇을 뺀 다른 기능은 그대로 쓸 수 있어요.
+          {PROCESSOR}{'\n'}동의하지 않아도 다른 기능은 그대로 쓸 수 있어요.
         </FontText>
         <Pressable
           onPress={onAccept}
@@ -103,6 +106,7 @@ const styles = StyleSheet.create({
   },
   notice: {
     fontSize: 12.5,
+    lineHeight: 19,
     textAlign: 'center'
   },
   button: {
