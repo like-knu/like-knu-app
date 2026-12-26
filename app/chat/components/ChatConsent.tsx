@@ -21,9 +21,6 @@ const CONSENTS = [
   }
 ];
 
-/** 대화를 받는 회사와 나라. 동의하기 전에 볼 수 있어야 하므로 스크롤 밖에 둔다. */
-const PROCESSOR = 'AI 처리: Anthropic(미국) · 자세한 내용은 개인정보처리방침 참고';
-
 interface ChatConsentProps {
   accentColor: string;
   onAccept: () => void;
@@ -51,7 +48,7 @@ const ChatConsent = ({ accentColor, onAccept }: ChatConsentProps) => {
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(bottom, 12) }]}>
         <FontText style={[styles.notice, { color: palette.gray100 }]}>
-          {PROCESSOR}{'\n'}동의하지 않아도 다른 기능은 그대로 쓸 수 있어요.
+          동의하지 않아도 다른 기능은 그대로 쓸 수 있어요.
         </FontText>
         <Pressable
           onPress={onAccept}
@@ -102,7 +99,6 @@ const styles = StyleSheet.create({
   },
   notice: {
     fontSize: 12.5,
-    lineHeight: 19,
     textAlign: 'center'
   },
   button: {
