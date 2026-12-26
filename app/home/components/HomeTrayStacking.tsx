@@ -1,6 +1,5 @@
 import { TrayLeaderboard, useTrayLeaderboard } from '@/api/trayStacking';
 import TrayShape from '@/app/tray-stacking/components/TrayShape';
-import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { campusName } from '@/constants/campus';
@@ -18,7 +17,7 @@ const TRAYS = [
   { level: 8, trayWidth: 64, left: 0 },
   { level: 14, trayWidth: 70, left: 5 }
 ];
-const TRAY_SCALE = 0.85;
+const TRAY_SCALE = 0.75;
 /** 홈에 돌아올 때 순위를 다시 부르는 최소 간격 */
 const REFRESH_INTERVAL_MS = 60_000;
 
@@ -26,9 +25,9 @@ const getDescription = (leaderboard: TrayLeaderboard | undefined, bestFloors: nu
   if (leaderboard?.me) return `이번 주 ${leaderboard.me.rank}위 · ${leaderboard.me.score}층`;
   const [first, second] = leaderboard?.campuses ?? [];
   if (first && second?.neededPlayers === 0 && first.score > second.score) {
-    return `이번 주는 ${campusName[first.campus].name}이 앞서고 있어요`;
+    return `이번 주 1위는 ${campusName[first.campus].name}`;
   }
-  return bestFloors > 0 ? `내 최고 기록 ${bestFloors}층` : '몇 층까지 쌓을 수 있을까요?';
+  return bestFloors > 0 ? `내 최고 기록 ${bestFloors}층` : '몇 층까지 쌓을까요?';
 };
 
 const HomeTrayStacking = () => {
@@ -77,7 +76,6 @@ const HomeTrayStacking = () => {
           </View>
         ))}
       </View>
-      <ArrowRightIcon width={16} height={16} />
     </Pressable>
   );
 };
@@ -86,17 +84,14 @@ export default HomeTrayStacking;
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    flex: 1,
+    justifyContent: 'space-between',
+    padding: 14,
     borderRadius: 16,
-    marginBottom: 10,
-    gap: 12
+    gap: 4
   },
   texts: {
-    flex: 1,
-    gap: 4
+    gap: 2
   },
   title: {
     fontSize: 18
@@ -105,6 +100,7 @@ const styles = StyleSheet.create({
     fontSize: 13
   },
   trays: {
-    width: 66
+    alignSelf: 'flex-end',
+    width: 58
   }
 });

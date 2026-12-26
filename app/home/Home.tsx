@@ -74,8 +74,10 @@ const Home = () => {
         <HomeBanner />
         <HomeShortcuts />
         <HomeChat />
-        <HomeLounge />
-        <HomeTrayStacking />
+        <View style={{ flexDirection: 'row', marginBottom: 10, gap: 10 }}>
+          <HomeLounge />
+          <HomeTrayStacking />
+        </View>
         <HomeAnnouncement />
         <HomeNativeAdCard />
         <View style={{ flexDirection: 'row', marginTop: 10, gap: 10 }}>

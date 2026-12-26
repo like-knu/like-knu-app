@@ -6,7 +6,7 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { CHATBOT_HREF, logFeatureOpen } from '@/constants/features';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 /** 챗봇으로 가는 카드. 서버에서 챗봇을 닫으면 보이지 않는다. */
 const HomeChat = () => {
@@ -31,13 +31,11 @@ const HomeChat = () => {
         { backgroundColor: pressed ? palette.press : palette.container }
       ]}
     >
-      <ChatbotIcon width={30} height={30} />
-      <View style={styles.text}>
-        <FontText fontWeight="700" style={styles.title}>챗봇에게 물어보세요</FontText>
-        <FontText style={[styles.description, { color: palette.gray100 }]} numberOfLines={1}>
-          학식, 셔틀버스, 공지까지 찾아드려요
-        </FontText>
-      </View>
+      <ChatbotIcon width={22} height={22} />
+      <FontText fontWeight="700" style={styles.title}>챗봇에게 물어보세요</FontText>
+      <FontText style={[styles.description, { color: palette.gray100 }]} numberOfLines={1}>
+        학식, 셔틀버스, 공지
+      </FontText>
       <ArrowRightIcon width={16} height={16} />
     </Pressable>
   );
@@ -49,19 +47,17 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
     borderRadius: 16,
     marginBottom: 10,
-    gap: 12
-  },
-  text: {
-    flex: 1,
-    gap: 3
+    gap: 8
   },
   title: {
-    fontSize: 16
+    fontSize: 15
   },
   description: {
-    fontSize: 13
+    flex: 1,
+    fontSize: 12
   }
 });
