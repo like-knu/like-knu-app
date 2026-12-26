@@ -233,7 +233,7 @@ export const useChat = () => {
         return {
           accepted: false,
           message: conversationId === null
-            ? '질문을 보내지 못했어요. 인터넷 연결을 확인해 주세요.'
+            ? '질문을 보내지 못했어요. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.'
             : '질문이 전달됐는지 확인하지 못했어요. 인터넷 연결을 확인해 주세요.'
         };
       }

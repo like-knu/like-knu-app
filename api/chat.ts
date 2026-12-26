@@ -131,6 +131,8 @@ export const askChat = async ({ deviceId, conversationId, content, signal, onEve
       body: JSON.stringify({ conversationId, content }),
       signal: controller.signal
     });
+    // 서버가 질문을 받은 뒤 중간에서 끊겨도 5xx가 올 수 있어, 거절로 보지 않고 질문을 받았는지 확인하게 한다.
+    if (response.status >= 500) throw new Error(`서버 오류 ${response.status}`);
     if (!response.ok || !response.body) {
       const message = response.status === 400 ? (await response.text()).trim() : '';
       throw new ChatRejectedError(message || '질문을 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
