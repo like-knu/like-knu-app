@@ -1,6 +1,7 @@
-import { sendDataReport } from '@/api/dataReport';
+import { ChatFeedback } from '@/api/chat';
 import ThreeDotsIcon from '@/assets/icons/three-dots.svg';
 import ChatComposer from '@/app/chat/components/ChatComposer';
+import ChatFeedbackModal from '@/app/chat/components/ChatFeedbackModal';
 import ChatIntro from '@/app/chat/components/ChatIntro';
 import ChatMessageItem from '@/app/chat/components/ChatMessageItem';
 import BackHeader from '@/common/components/BackHeader';
@@ -27,12 +28,6 @@ import {
   View
 } from 'react-native';
 
-const REPORT_REASONS = [
-  { reason: 'WRONG_INFO', label: '내용이 틀렸어요' },
-  { reason: 'MISSING', label: '필요한 내용이 빠졌어요' },
-  { reason: 'INAPPROPRIATE', label: '부적절한 내용이에요' }
-] as const;
-
 /** 맨 아래에서 이 거리 안에 있으면 새 답변을 따라 내려간다. */
 const FOLLOW_DISTANCE = 80;
 
@@ -46,9 +41,11 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
   const palette = colors[theme];
   const { showActionSheetWithOptions } = useActionSheet();
   const {
-    messages, progress, isAnswering, isRemoving, canStop, loadState, status, ask, stop, startNew, remove, reload
+    messages, progress, isAnswering, isRemoving, canStop, loadState, status, ask, stop, rate, startNew, remove, reload
   } = useChat();
   const [draft, setDraft] = useState('');
+  /** 아쉬운 이유를 받고 있는 답변 */
+  const [feedbackId, setFeedbackId] = useState<number | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const isFollowingRef = useRef(true);
 
@@ -113,30 +110,15 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
     );
   };
 
-  const report = (messageId: number) => {
-    showActionSheetWithOptions(
-      {
-        title: '신고 사유를 선택해 주세요',
-        options: [...REPORT_REASONS.map(({ label }) => label), '취소'],
-        cancelButtonIndex: REPORT_REASONS.length,
-        userInterfaceStyle: theme
-      },
-      async (selectedIndex) => {
-        if (selectedIndex === undefined || selectedIndex >= REPORT_REASONS.length) return;
-        try {
-          await sendDataReport({
-            targetType: 'CHAT_ANSWER',
-            targetId: String(messageId),
-            campus,
-            reason: REPORT_REASONS[selectedIndex].reason,
-            content: ''
-          });
-          showToast('신고를 접수했어요.', theme);
-        } catch (error) {
-          Alert.alert('안내', extractErrorMessage(error, '신고하지 못했어요.'));
-        }
-      }
-    );
+  const handleRate = (messageId: number, feedback: ChatFeedback | null) => {
+    // 아쉬운 이유를 보내지 않고 창을 닫아도 평가는 남는다.
+    if (feedback === 'BAD') {
+      Keyboard.dismiss();
+      setFeedbackId(messageId);
+    }
+    rate(messageId, feedback).catch((error) => {
+      Alert.alert('안내', extractErrorMessage(error, '평가를 저장하지 못했어요.'));
+    });
   };
 
   const updateFollowing = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -203,7 +185,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
               accentColor={accentColor}
               progress={isLast ? progress : null}
               onRetry={isLast && canAsk && question ? () => submit(question.content) : undefined}
-              onReport={report}
+              onRate={handleRate}
             />
           );
         })}
@@ -235,6 +217,9 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
         onSubmit={() => submit(draft, true)}
         onStop={handleStop}
       />
+      {feedbackId !== null && (
+        <ChatFeedbackModal messageId={feedbackId} campus={campus} onClose={() => setFeedbackId(null)} />
+      )}
     </>
   );
 };

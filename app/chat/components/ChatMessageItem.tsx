@@ -1,5 +1,8 @@
+import { ChatFeedback } from '@/api/chat';
 import AnswerText from '@/app/chat/components/AnswerText';
 import SourceList from '@/app/chat/components/SourceList';
+import ThumbDownIcon from '@/assets/icons/thumb-down.svg';
+import ThumbUpIcon from '@/assets/icons/thumb-up.svg';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
@@ -13,10 +16,16 @@ interface ChatMessageItemProps {
   progress: string | null;
   /** 실패한 마지막 답변에만 넘긴다. */
   onRetry?: () => void;
-  onReport: (messageId: number) => void;
+  /** 고른 평가를 다시 누르면 null을 넘긴다. */
+  onRate: (messageId: number, feedback: ChatFeedback | null) => void;
 }
 
-const ChatMessageItem = ({ message, accentColor, progress, onRetry, onReport }: ChatMessageItemProps) => {
+const RATINGS = [
+  { feedback: 'GOOD', label: '도움이 됐어요', Icon: ThumbUpIcon },
+  { feedback: 'BAD', label: '아쉬워요', Icon: ThumbDownIcon }
+] as const;
+
+const ChatMessageItem = ({ message, accentColor, progress, onRetry, onRate }: ChatMessageItemProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
   const { role, status, content, sources, messageId, errorMessage } = message;
@@ -55,15 +64,24 @@ const ChatMessageItem = ({ message, accentColor, progress, onRetry, onReport }: 
       )}
       {status !== 'IN_PROGRESS' && <SourceList sources={sources} />}
       {status === 'COMPLETED' && messageId !== undefined && (
-        <Pressable
-          onPress={() => onReport(messageId)}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="답변 신고"
-          style={styles.report}
-        >
-          <FontText style={[styles.reportText, { color: palette.gray200 }]}>신고</FontText>
-        </Pressable>
+        <View style={styles.ratings}>
+          {RATINGS.map(({ feedback, label, Icon }) => {
+            const isSelected = message.feedback === feedback;
+            return (
+              <Pressable
+                key={feedback}
+                onPress={() => onRate(messageId, isSelected ? null : feedback)}
+                hitSlop={{ top: 8, bottom: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: isSelected }}
+                style={styles.rating}
+              >
+                <Icon width={17} height={17} fill={isSelected ? accentColor : palette.gray200} />
+              </Pressable>
+            );
+          })}
+        </View>
       )}
     </View>
   );
@@ -101,10 +119,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 6
   },
-  report: {
-    alignSelf: 'flex-start'
+  ratings: {
+    flexDirection: 'row',
+    // 누르는 자리를 넓히면서 아이콘은 답변의 왼쪽 끝에 맞춘다.
+    marginLeft: -10
   },
-  reportText: {
-    fontSize: 12.5
+  rating: {
+    paddingHorizontal: 10,
+    paddingVertical: 4
   }
 });

@@ -33,13 +33,16 @@ interface DataReportModalProps {
   contentOptional?: boolean;
   /** 제보하기 전에 확인할 수 있는 원본 페이지 */
   link?: { label: string; url: string };
+  /** 보내기 전에 알려줄 내용. 버튼 위에 보여준다. */
+  notice?: string;
+  submitLabel?: string;
   onClose: () => void;
 }
 
 /** 앱에 표시된 정보를 제보하는 창. 열 때마다 새로 렌더링해서 쓴다. */
 const DataReportModal = ({
   title, targetType, targetId, targetDetail, campus, reasons, placeholder, initialContent = '',
-  contentOptional = false, link, onClose
+  contentOptional = false, link, notice, submitLabel = '제보하기', onClose
 }: DataReportModalProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
@@ -107,13 +110,14 @@ const DataReportModal = ({
         maxLength={MAX_LENGTH}
         multiline
       />
+      {notice && <FontText style={[styles.notice, { color: palette.gray100 }]}>{notice}</FontText>}
       <Pressable
         onPress={send}
         disabled={!canSend}
         accessibilityRole="button"
         style={[styles.button, { backgroundColor: campusColors[campus], opacity: canSend ? 1 : 0.4 }]}
       >
-        <FontText fontWeight="700" style={styles.buttonText}>제보하기</FontText>
+        <FontText fontWeight="700" style={styles.buttonText}>{submitLabel}</FontText>
       </Pressable>
       {link && (
         <Pressable
@@ -164,6 +168,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     textAlignVertical: 'top'
+  },
+  notice: {
+    fontSize: 13,
+    lineHeight: 18
   },
   button: {
     height: 48,

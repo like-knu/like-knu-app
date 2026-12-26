@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const CONSENTS = [
   {
     title: '대화는 90일 뒤 자동으로 삭제돼요',
-    description: '지금 보는 대화는 메뉴에서 바로 삭제할 수 있어요.'
+    description: '메뉴에서 대화를 지우면 화면에서 바로 사라지고, 서버에서는 90일 뒤 삭제돼요.'
   },
   {
     title: '개인정보는 입력하지 마세요',

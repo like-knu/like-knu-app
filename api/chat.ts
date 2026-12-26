@@ -20,12 +20,17 @@ export interface ChatSource {
   date: string | null;
 }
 
+/** 답변에 대한 평가. 서버의 ChatFeedback과 맞춘다. */
+export type ChatFeedback = 'GOOD' | 'BAD';
+
 export interface ChatMessageItem {
   messageId: number;
   role: 'USER' | 'ASSISTANT';
   status: ChatMessageStatus;
   content: string;
   sources: ChatSource[];
+  /** 평가하지 않았으면 null */
+  feedback: ChatFeedback | null;
 }
 
 export interface ChatConversation {
@@ -77,6 +82,10 @@ export const getChatConversation = async (conversationId: string) =>
 
 export const deleteChatConversation = (conversationId: string) =>
   http.delete<void>(`/api/chat/conversations/${conversationId}`);
+
+/** @param feedback 평가를 취소하면 null */
+export const sendChatFeedback = (messageId: number, feedback: ChatFeedback | null) =>
+  http.put<void, { feedback: ChatFeedback | null }>(`/api/chat/messages/${messageId}/feedback`, { feedback });
 
 export const stopChatAnswer = (messageId: number) =>
   http.post<void, undefined>(`/api/chat/messages/${messageId}/stop`);

@@ -2,11 +2,13 @@ import {
   askChat,
   ChatConversation,
   ChatEvent,
+  ChatFeedback,
   ChatMessageItem,
   ChatRejectedError,
   deleteChatConversation,
   getChatConversation,
   getChatStatus,
+  sendChatFeedback,
   stopChatAnswer,
   useChatStatus
 } from '@/api/chat';
@@ -57,6 +59,8 @@ export const useChat = () => {
   const localKeyRef = useRef(0);
   /** 앱이 알고 있는 가장 최근 답변. 이보다 새로운 답변이 서버에 있으면 방금 보낸 질문의 답변이다. */
   const latestAnswerIdRef = useRef(0);
+  /** 평가를 저장하고 있는 답변과 마지막으로 누른 평가 */
+  const ratingsRef = useRef(new Map<number, ChatFeedback | null>());
   const [isRemoving, setIsRemoving] = useState(false);
 
   const changeAnswering = (next: boolean) => {
@@ -190,15 +194,17 @@ export const useChat = () => {
   const ask = async (content: string): Promise<AskResult> => {
     if (!deviceId || isAnsweringRef.current) return { accepted: false, message: '잠시 후 다시 질문해 주세요.' };
     const { signal } = sessionRef.current;
-    const previous = messages;
     const localKey = `local-${localKeyRef.current++}`;
     let conversationId: string | null | undefined = null;
     changeAnswering(true);
     setMessages([
-      ...previous,
-      { key: `${localKey}-question`, role: 'USER', status: 'COMPLETED', content, sources: [] },
-      { key: `${localKey}-answer`, role: 'ASSISTANT', status: 'IN_PROGRESS', content: '', sources: [] }
+      ...messages,
+      { key: `${localKey}-question`, role: 'USER', status: 'COMPLETED', content, sources: [], feedback: null },
+      { key: `${localKey}-answer`, role: 'ASSISTANT', status: 'IN_PROGRESS', content: '', sources: [], feedback: null }
     ]);
+    // 그동안 이전 답변을 평가했을 수 있어 목록을 되돌리지 않고 이번에 넣은 것만 뺀다.
+    const removeUnsent = () =>
+      setMessages((current) => current.filter(({ key }) => !key.startsWith(`${localKey}-`)));
 
     try {
       await askChat({
@@ -216,14 +222,14 @@ export const useChat = () => {
     } catch (error) {
       if (signal.aborted) return { accepted: true };
       if (error instanceof ChatRejectedError) {
-        setMessages(previous);
+        removeUnsent();
         return { accepted: false, message: error.message };
       }
       // 첫 응답을 받기 전에 끊겼으면 서버가 질문을 받았는지 확인한다.
       conversationId ??= await findDelivered(signal);
       if (signal.aborted) return { accepted: true };
       if (!conversationId) {
-        setMessages(previous);
+        removeUnsent();
         return {
           accepted: false,
           message: conversationId === null
@@ -246,6 +252,31 @@ export const useChat = () => {
   const stop = async () => {
     const messageId = messages.at(-1)?.messageId;
     if (messageId) await stopChatAnswer(messageId);
+  };
+
+  /** 누르자마자 바꿔 보여주고, 저장하지 못하면 되돌린다. 저장하는 중에 다시 누르면 끝난 뒤에 마지막 평가를 저장한다. */
+  const rate = async (messageId: number, feedback: ChatFeedback | null) => {
+    const ratings = ratingsRef.current;
+    const change = (next: ChatFeedback | null) =>
+      setMessages((current) => current.map((message) =>
+        message.messageId === messageId ? { ...message, feedback: next } : message));
+    const isSaving = ratings.has(messageId);
+    ratings.set(messageId, feedback);
+    change(feedback);
+    if (isSaving) return;
+
+    let saved = messages.find((message) => message.messageId === messageId)?.feedback ?? null;
+    try {
+      for (let next = feedback; next !== saved; next = ratings.get(messageId) ?? null) {
+        await sendChatFeedback(messageId, next);
+        saved = next;
+      }
+    } catch (error) {
+      change(saved);
+      throw error;
+    } finally {
+      ratings.delete(messageId);
+    }
   };
 
   const startNew = () => {
@@ -282,6 +313,7 @@ export const useChat = () => {
     canStop: isAnswering && messages.at(-1)?.messageId !== undefined,
     ask,
     stop,
+    rate,
     startNew,
     remove,
     reload: () => setLoadCount((count) => count + 1)

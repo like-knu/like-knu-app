@@ -6,7 +6,8 @@ export type DataReportTargetType = 'CAMPUS_PLACE' | 'CAFETERIA' | 'CHAT_ANSWER';
 
 /** 서버의 DataReportReason과 맞춘다. */
 export type DataReportReason =
-  'WRONG_INFO' | 'REMOVED' | 'MISSING' | 'WRONG_LOCATION' | 'WRONG_TIME' | 'CLOSED' | 'INAPPROPRIATE' | 'ETC';
+  'WRONG_INFO' | 'REMOVED' | 'MISSING' | 'WRONG_LOCATION' | 'WRONG_TIME' | 'CLOSED' | 'MISUNDERSTOOD'
+  | 'INAPPROPRIATE' | 'ETC';
 
 export interface DataReport {
   targetType: DataReportTargetType;
