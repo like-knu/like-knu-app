@@ -1,10 +1,11 @@
+import { useChatStatus } from '@/api/chat';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
-import { ALARM_FEATURES, Feature, FEATURE_SECTIONS, logFeatureOpen } from '@/constants/features';
+import { ALARM_FEATURES, CHATBOT_HREF, Feature, FEATURE_SECTIONS, logFeatureOpen } from '@/constants/features';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ const FeaturesPage = () => {
   const palette = colors[theme];
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
+  const { data: chatStatus } = useChatStatus();
 
   const open = ({ href }: Feature) => {
     logFeatureOpen(href, 'all');
@@ -28,7 +30,7 @@ const FeaturesPage = () => {
           <View key={title} style={[styles.section, { backgroundColor: palette.container }]}>
             <FontText fontWeight="700" style={styles.title}>{title}</FontText>
             <View style={styles.grid}>
-              {features.map(feature => (
+              {features.filter(({ href }) => href !== CHATBOT_HREF || chatStatus?.available).map(feature => (
                 <Pressable
                   key={feature.name}
                   onPress={() => open(feature)}

@@ -1,6 +1,7 @@
 import HomeAnnouncement from '@/app/home/components/HomeAnnouncement';
 import HomeBanner from '@/app/home/components/HomeBanner';
 import HomeCalendar from '@/app/home/components/HomeCalendar';
+import HomeChat from '@/app/home/components/HomeChat';
 import HomeHeader from '@/app/home/components/HomeHeader';
 import HomeLounge from '@/app/home/components/HomeLounge';
 import HomeMeal from '@/app/home/components/HomeMeal';
@@ -72,6 +73,7 @@ const Home = () => {
       >
         <HomeBanner />
         <HomeShortcuts />
+        <HomeChat />
         <HomeLounge />
         <HomeTrayStacking />
         <HomeAnnouncement />

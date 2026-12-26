@@ -2,10 +2,11 @@ import { Campuses, campusName } from '@/constants/campus';
 import http, { extractMessageFromResponse } from '@/utils/http';
 
 /** 서버의 DataReportTargetType과 맞춘다. */
-export type DataReportTargetType = 'CAMPUS_PLACE' | 'CAFETERIA';
+export type DataReportTargetType = 'CAMPUS_PLACE' | 'CAFETERIA' | 'CHAT_ANSWER';
 
 /** 서버의 DataReportReason과 맞춘다. */
-export type DataReportReason = 'WRONG_INFO' | 'REMOVED' | 'MISSING' | 'WRONG_LOCATION' | 'WRONG_TIME' | 'CLOSED' | 'ETC';
+export type DataReportReason =
+  'WRONG_INFO' | 'REMOVED' | 'MISSING' | 'WRONG_LOCATION' | 'WRONG_TIME' | 'CLOSED' | 'INAPPROPRIATE' | 'ETC';
 
 export interface DataReport {
   targetType: DataReportTargetType;

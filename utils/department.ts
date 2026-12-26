@@ -38,7 +38,7 @@ export const useSaveMyDepartment = () => {
   return { save, pending };
 };
 
-export const openDepartmentHomepage = async ({ homepageUrl }: Department) => {
+export const openDepartmentHomepage = async ({ homepageUrl }: Pick<Department, 'homepageUrl'>) => {
   try {
     await WebBrowser.openBrowserAsync(homepageUrl);
   } catch {

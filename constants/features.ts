@@ -8,6 +8,7 @@ import NoodlesEmoji from '@/assets/emojis/noodles.svg';
 import SpeechEmoji from '@/assets/emojis/speech.svg';
 import MapIcon from '@/assets/icons/blue-map.svg';
 import WebsiteIcon from '@/assets/icons/browser-window.svg';
+import ChatbotIcon from '@/assets/icons/chatbot.svg';
 import GuitarIcon from '@/assets/icons/guitar.svg';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { Href } from 'expo-router';
@@ -22,6 +23,9 @@ export interface Feature {
   isNew?: boolean;
 }
 
+/** 서버에서 챗봇을 닫으면 화면에서 이 기능을 숨긴다. */
+export const CHATBOT_HREF: Href = '/chat';
+
 const CAMPUS_MAP: Feature = { name: '캠퍼스 맵', Icon: MapIcon, href: '/campus-map', isNew: true };
 const RESTAURANT_MAP: Feature = { name: '맛집지도', Icon: NoodlesEmoji, href: '/restaurant-map' };
 const UNIV_CLUB: Feature = { name: '동아리', Icon: GuitarIcon, href: '/univ-club' };
@@ -35,6 +39,7 @@ export const FEATURE_SECTIONS: { title: string; features: Feature[] }[] = [
   {
     title: '캠퍼스 생활',
     features: [
+      { name: '챗봇', Icon: ChatbotIcon, href: CHATBOT_HREF, isNew: true },
       CAMPUS_MAP,
       { name: '라운지', Icon: SpeechEmoji, href: '/lounge', isNew: true },
       RESTAURANT_MAP,
