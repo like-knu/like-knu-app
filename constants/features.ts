@@ -21,6 +21,8 @@ export interface Feature {
   href: Href;
   /** 전체 페이지에 NEW를 표시한다. 그다음 버전을 낼 때 지운다. */
   isNew?: boolean;
+  /** 전체 페이지에 베타를 표시한다. */
+  isBeta?: boolean;
 }
 
 /** 서버에서 챗봇을 닫으면 화면에서 이 기능을 숨긴다. */
@@ -39,7 +41,7 @@ export const FEATURE_SECTIONS: { title: string; features: Feature[] }[] = [
   {
     title: '캠퍼스 생활',
     features: [
-      { name: '챗봇', Icon: ChatbotIcon, href: CHATBOT_HREF, isNew: true },
+      { name: '챗봇', Icon: ChatbotIcon, href: CHATBOT_HREF, isBeta: true },
       CAMPUS_MAP,
       { name: '라운지', Icon: SpeechEmoji, href: '/lounge', isNew: true },
       RESTAURANT_MAP,

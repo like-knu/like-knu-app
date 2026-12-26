@@ -1,5 +1,6 @@
 import ChatConsent from '@/app/chat/components/ChatConsent';
 import ChatRoom from '@/app/chat/components/ChatRoom';
+import ChatTitle from '@/app/chat/components/ChatTitle';
 import BackHeader from '@/common/components/BackHeader';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -36,7 +37,7 @@ const ChatPage = () => {
       <KeyboardAvoidingView style={[styles.flex, contentWidth]} behavior="padding">
         {hasConsent && campus ? <ChatRoom campus={campus} accentColor={campusColors[campus]} /> : (
           <>
-            <BackHeader title="챗봇" />
+            <BackHeader title={<ChatTitle />} />
             {hasConsent === false && campus && (
               <ChatConsent accentColor={campusColors[campus]} onAccept={accept} />
             )}

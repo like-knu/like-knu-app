@@ -4,6 +4,7 @@ import ChatComposer from '@/app/chat/components/ChatComposer';
 import ChatFeedbackModal from '@/app/chat/components/ChatFeedbackModal';
 import ChatIntro from '@/app/chat/components/ChatIntro';
 import ChatMessageItem from '@/app/chat/components/ChatMessageItem';
+import ChatTitle from '@/app/chat/components/ChatTitle';
 import BackHeader from '@/common/components/BackHeader';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
@@ -198,7 +199,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
   return (
     <>
       <BackHeader
-        title="챗봇"
+        title={<ChatTitle />}
         button={messages.length > 0 && !isAnswering && !isRemoving && (
           <Pressable onPress={openMenu} hitSlop={12} accessibilityRole="button" accessibilityLabel="대화 메뉴">
             <ThreeDotsIcon width={20} height={20} fill={palette.gray100} />

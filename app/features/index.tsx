@@ -1,6 +1,7 @@
 import { useChatStatus } from '@/api/chat';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
 import BackHeader from '@/common/components/BackHeader';
+import BetaBadge from '@/common/components/BetaBadge';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
@@ -35,16 +36,17 @@ const FeaturesPage = () => {
                   key={feature.name}
                   onPress={() => open(feature)}
                   accessibilityRole="button"
-                  accessibilityLabel={feature.isNew ? `${feature.name}, 새 기능` : feature.name}
+                  accessibilityLabel={feature.name + (feature.isNew ? ', 새 기능' : feature.isBeta ? ', 베타' : '')}
                   style={({ pressed }) => [styles.item, pressed && { backgroundColor: palette.press }]}
                 >
                   <feature.Icon width={32} height={32} />
                   <FontText fontWeight="600" style={styles.name} numberOfLines={1}>{feature.name}</FontText>
                   {feature.isNew && (
-                    <View style={[styles.badge, { backgroundColor: palette.red }]}>
+                    <View style={[styles.badgePosition, styles.badge, { backgroundColor: palette.red }]}>
                       <FontText fontWeight="700" style={styles.badgeText}>NEW</FontText>
                     </View>
                   )}
+                  {feature.isBeta && <View style={styles.badgePosition}><BetaBadge /></View>}
                 </Pressable>
               ))}
             </View>
@@ -104,11 +106,13 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 13
   },
-  badge: {
+  badgePosition: {
     position: 'absolute',
     top: 4,
     left: '50%',
-    marginLeft: 6,
+    marginLeft: 6
+  },
+  badge: {
     paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 7
