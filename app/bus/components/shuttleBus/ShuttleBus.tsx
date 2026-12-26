@@ -2,6 +2,7 @@ import { useShuttleRoutes } from '@/api/bus';
 import BusRouteListItem from '@/app/bus/components/BusRouteListItem';
 import ShuttleBusView from '@/app/bus/components/shuttleBus/ShuttleBusView';
 import { useTheme } from '@/common/contexts/ThemeContext';
+import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { getMinutesUntilDeparture } from '@/utils/date';
 import { useTabBarInset } from '@/utils/tabBar';
@@ -81,6 +82,11 @@ const ShuttleBus = () => {
           />}
         keyExtractor={item => item.shuttleId}
         showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <FontText style={[styles.notice, { color: colors[theme].gray100 }]}>
+            학기 중 시간표예요. 방학과 공휴일에는 운행하지 않을 수 있으니 학교 공지를 확인해 주세요.
+          </FontText>
+        }
         ListEmptyComponent={data === undefined ? <ActivityIndicator style={{ paddingVertical: 40 }} /> : undefined}
         refreshControl={
           <RefreshControl
@@ -108,5 +114,10 @@ export default ShuttleBus;
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 20
+  },
+  notice: {
+    fontSize: 13,
+    lineHeight: 19,
+    paddingTop: 12
   }
 });

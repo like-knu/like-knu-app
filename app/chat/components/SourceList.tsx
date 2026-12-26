@@ -1,10 +1,10 @@
 import { useBookmarkAnnouncements } from '@/api/announcement';
 import { ChatSource } from '@/api/chat';
 import BentoEmoji from '@/assets/emojis/bento.svg';
-import BellEmoji from '@/assets/emojis/bell.svg';
 import CalendarEmoji from '@/assets/emojis/calendar.svg';
 import GraduationCapEmoji from '@/assets/emojis/graduation-cap.svg';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
+import AssignmentIcon from '@/assets/icons/assignment.svg';
 import BusIcon from '@/assets/icons/bus-front.svg';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -23,7 +23,7 @@ const ICONS: Record<ChatSource['type'], ComponentType<SvgProps>> = {
   MEAL: BentoEmoji,
   SHUTTLE: BusIcon,
   SCHEDULE: CalendarEmoji,
-  ANNOUNCEMENT: BellEmoji,
+  ANNOUNCEMENT: AssignmentIcon,
   DEPARTMENT_HOMEPAGE: GraduationCapEmoji,
   DEPARTMENT_SELECT: GraduationCapEmoji
 };
@@ -95,7 +95,11 @@ const SourceList = ({ sources }: { sources: ChatSource[] }) => {
               { backgroundColor: pressed ? palette.press : palette.background }
             ]}
           >
-            <Icon width={20} height={20} {...(source.type === 'SHUTTLE' && { fill: palette.blue })} />
+            <Icon
+              width={20}
+              height={20}
+              {...((source.type === 'SHUTTLE' || source.type === 'ANNOUNCEMENT') && { fill: palette.blue })}
+            />
             <View style={styles.text}>
               <FontText fontWeight="600" style={styles.title} numberOfLines={2}>{source.title}</FontText>
               {source.date && (
