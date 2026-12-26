@@ -2,7 +2,10 @@ import { useDeviceId } from '@/utils/device';
 import http, { extractBodyFromResponse, extractMessageFromResponse } from '@/utils/http';
 import useSWR from 'swr';
 
-export type NotificationType = 'KEYWORD_MATCH' | 'LOUNGE_REPLY' | 'SCHEDULE';
+export type NotificationType = 'KEYWORD_MATCH' | 'DEPARTMENT' | 'LOUNGE_REPLY' | 'SCHEDULE';
+
+/** 공지를 알리는 종류. 대상은 공지 ID이고 본문은 공지 제목이다. */
+export const isAnnouncementNotification = (type?: string) => type === 'KEYWORD_MATCH' || type === 'DEPARTMENT';
 
 export interface NotificationItem {
   notificationId: string;
@@ -11,7 +14,7 @@ export interface NotificationItem {
   notificationBody: string;
   notificationDate: string;
   notificationUrl: string | null;
-  /** 알림이 가리키는 대상의 ID. 키워드 알림은 공지 ID, 라운지 알림은 답글 ID이고, 대상을 찾지 못한 예전 알림에는 없다. */
+  /** 알림이 가리키는 대상의 ID. 키워드와 학과 공지 알림은 공지 ID, 라운지 알림은 답글 ID이고, 대상을 찾지 못한 예전 알림에는 없다. */
   targetId?: string | null;
   read: boolean;
 }

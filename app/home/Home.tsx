@@ -1,10 +1,12 @@
 import HomeAnnouncement from '@/app/home/components/HomeAnnouncement';
 import HomeBanner from '@/app/home/components/HomeBanner';
 import HomeCalendar from '@/app/home/components/HomeCalendar';
+import HomeChat from '@/app/home/components/HomeChat';
 import HomeHeader from '@/app/home/components/HomeHeader';
 import HomeLounge from '@/app/home/components/HomeLounge';
 import HomeMeal from '@/app/home/components/HomeMeal';
 import HomeShortcuts from '@/app/home/components/HomeShortcuts';
+import HomeTrayStacking from '@/app/home/components/HomeTrayStacking';
 import HomeNativeAdCard from '@/common/ads/HomeNativeAdCard';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -34,8 +36,8 @@ const Home = () => {
 
     if (isUpdatable()) {
       Alert.alert(
-        '업데이트 ⬆️',
-        '앱을 새로운 버전으로 업데이트 해주세요!',
+        '새 버전이 나왔어요',
+        '업데이트하면 새로운 기능을 쓸 수 있어요.',
         [
           {
             text: '나중에',
@@ -71,7 +73,11 @@ const Home = () => {
       >
         <HomeBanner />
         <HomeShortcuts />
-        <HomeLounge />
+        <HomeChat />
+        <View style={{ flexDirection: 'row', marginBottom: 10, gap: 10 }}>
+          <HomeLounge />
+          <HomeTrayStacking />
+        </View>
         <HomeAnnouncement />
         <HomeNativeAdCard />
         <View style={{ flexDirection: 'row', marginTop: 10, gap: 10 }}>

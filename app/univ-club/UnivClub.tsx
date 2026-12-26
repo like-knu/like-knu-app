@@ -5,24 +5,31 @@ import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import { Campuses } from '@/constants/campus';
 import colors from '@/constants/colors';
-import { usePathname, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import WebView from '@/common/components/WebView';
 import { WebViewNativeEvent } from 'react-native-webview/lib/WebViewTypes';
+
+const HOME_URL = 'https://univ-club.vercel.app/';
+
+const toListUrl = (campus: Campuses | null) => campus ? `${HOME_URL}?campus=${campus}` : HOME_URL;
 
 const UnivClub = () => {
   const { theme } = useTheme();
   const [navigationState, setNavigationState] = useState<WebViewNativeEvent>();
   const [progress, setProgress] = useState<number>(0);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
-  const [isHome, setIsHome] = useState<boolean>(true);
+  /** 챗봇의 동아리 카드로 들어오면 바로 보여줄 동아리 */
+  const { clubId } = useLocalSearchParams<{ clubId?: string }>();
+  const [isHome, setIsHome] = useState<boolean>(!clubId);
   const webViewRef = useRef<WebView>(null);
   const router = useRouter();
   const pathname = usePathname();
   const { campus } = useCampus();
-  const [selectedCampus, setSelectedCampus] = useState<Campuses | null>(campus);
-  const [webViewUrl, setWebViewUrl] = useState<string | null>(null);
+  const [webViewUrl, setWebViewUrl] = useState(clubId ? `${HOME_URL}club/${encodeURIComponent(clubId)}` : toListUrl(campus));
+  /** 카드로 바로 들어온 상세 페이지에는 웹의 이전 페이지가 없으므로 화면을 닫는다. */
+  const isFirstPage = isHome || (!!clubId && !navigationState?.canGoBack);
 
   useEffect(() => {
     const onAndroidBackPress = () => {
@@ -44,23 +51,11 @@ const UnivClub = () => {
 
       return () => nativeEventSubscription.remove();
     }
-  }, [navigationState?.canGoBack, pathname]);
-
-  useEffect(() => {
-    if (selectedCampus) {
-      const newUrl = `https://univ-club.vercel.app/?campus=${selectedCampus}`;
-      setWebViewUrl(newUrl);
-      return;
-    }
-
-    setWebViewUrl('https://univ-club.vercel.app/');
-  }, [selectedCampus]);
+  }, [navigationState?.canGoBack, isHome, pathname]);
 
   const handleNavigationStateChange = (event: WebViewNativeEvent) => {
     setNavigationState(event);
-    setIsHome(event.url === webViewUrl);
-
-    setIsHome(event.url.split('?')[0] === 'https://univ-club.vercel.app/');
+    setIsHome(event.url.split('?')[0] === HOME_URL);
   };
 
   return (
@@ -68,9 +63,9 @@ const UnivClub = () => {
       <BackHeader
         title="동아리"
         onPress={() => {
-          isHome ? router.back() : webViewRef.current?.goBack();
+          isFirstPage ? router.back() : webViewRef.current?.goBack();
         }}
-        button={isHome && <CampusSwitch handleSelectCampus={setSelectedCampus} containAll={true} />}
+        button={isHome && <CampusSwitch handleSelectCampus={(next) => setWebViewUrl(toListUrl(next))} containAll={true} />}
       />
       {!isLoaded &&
         <View style={[styles.progressBar, { width: `${progress * 100}%`, backgroundColor: colors[theme].blue }]} />
@@ -81,9 +76,9 @@ const UnivClub = () => {
           <FontText fontWeight="500" style={styles.subNotice}>동아리 연합회나 동아리장이 직접 등록해요</FontText>
         </View>
       }*/}
-      {webViewUrl && <WebView
+      <WebView
         ref={webViewRef}
-        source={{ uri: webViewUrl! }}
+        source={{ uri: webViewUrl }}
         onNavigationStateChange={handleNavigationStateChange}
         allowsBackForwardNavigationGestures={true}
         javaScriptEnabled={true}
@@ -98,7 +93,6 @@ const UnivClub = () => {
         }}
         onLoadStart={() => setIsLoaded(false)}
       />
-      }
     </PageLayout>
   );
 };

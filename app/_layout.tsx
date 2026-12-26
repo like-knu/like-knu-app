@@ -1,3 +1,4 @@
+import { isAnnouncementNotification } from '@/api/notification';
 import CampusContextProvider, { useCampus } from '@/common/contexts/CampusContext';
 import DeviceIdContextProvider from '@/common/contexts/DeviceIdContext';
 import FavoriteContextProvider from '@/common/contexts/FavoriteContext';
@@ -11,7 +12,8 @@ import { checkServerStatusWithRetry } from '@/utils/serverStatus';
 import { showToast } from '@/utils/toast';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getAnalytics, logEvent, logScreenView } from '@react-native-firebase/analytics';
+import { getAnalytics, logEvent, logScreenView, setAnalyticsCollectionEnabled } from '@react-native-firebase/analytics';
+import * as Application from 'expo-application';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Observe, ObserveRoot, useObserve } from 'expo-observe';
@@ -29,6 +31,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SWRConfig } from 'swr';
 
 SplashScreen.preventAutoHideAsync();
+
+// 베타앱은 출시 앱과 같은 Firebase 프로젝트를 쓰므로, 테스트한 기록이 섞이지 않게 집계를 끈다.
+if (Application.applicationId?.endsWith('.beta')) {
+  setAnalyticsCollectionEnabled(getAnalytics(), false).catch(() => {});
+}
 
 // configure()는 호출할 때마다 전체 설정을 교체하므로 옵션은 이 한 곳에서만 지정한다.
 Observe.configure({
@@ -237,13 +244,14 @@ const Content = () => {
         return;
       }
 
+      const isAnnouncement = isAnnouncementNotification(data?.type);
       router.push({
         pathname: '/notification',
         params: {
           autoOpenUrl: data?.url ?? '',
-          autoOpenAnnouncementId: data?.type === 'KEYWORD_MATCH' ? data.targetId ?? '' : '',
-          // 키워드 알림의 본문은 공지 제목이다.
-          autoOpenTitle: data?.type === 'KEYWORD_MATCH' ? response.notification.request.content.body ?? '' : '',
+          autoOpenAnnouncementId: isAnnouncement ? data?.targetId ?? '' : '',
+          // 공지 알림의 본문은 공지 제목이다.
+          autoOpenTitle: isAnnouncement ? response.notification.request.content.body ?? '' : '',
           autoOpenNotificationId: data?.notificationId != null ? String(data.notificationId) : ''
         }
       });
@@ -295,6 +303,9 @@ const Content = () => {
           <Stack.Screen name="calendar/index" />
           <Stack.Screen name="calendar/search" />
           <Stack.Screen name="campus-map/index" />
+          <Stack.Screen name="chat/index" />
+          <Stack.Screen name="department/index" />
+          <Stack.Screen name="department/select" />
           <Stack.Screen name="emoji-license/index" />
           <Stack.Screen name="features/index" />
           <Stack.Screen name="keyword/index" />
@@ -306,6 +317,8 @@ const Content = () => {
           <Stack.Screen name="notification" />
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
           <Stack.Screen name="schedule-alarm/index" />
+          <Stack.Screen name="tray-stacking/index" />
+          <Stack.Screen name="tray-stacking/ranking" />
           <Stack.Screen name="univ-club/index" />
           <Stack.Screen name="univ-club/details" />
           <Stack.Screen name="websites/index" />

@@ -49,11 +49,11 @@ const LoungeBlocksPage = () => {
         contentContainerStyle={{ paddingBottom: bottom + 20 }}
         ListHeaderComponent={authors.length > 0 ? (
           <FontText style={[styles.guide, { color: palette.gray100 }]}>
-            별명은 매일 바뀌어서 차단한 날의 별명으로 보여드려요.
+            닉네임은 매일 바뀌어서 차단한 날의 닉네임으로 보여드려요.
           </FontText>
         ) : undefined}
         renderItem={({ item }) => {
-          const name = item.nickname ?? '별명을 알 수 없는 작성자';
+          const name = item.nickname ?? '닉네임을 알 수 없는 작성자';
           return (
             <View style={styles.row}>
               <View style={styles.texts}>

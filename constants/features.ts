@@ -2,10 +2,13 @@
 import BellEmoji from '@/assets/emojis/bell.svg';
 import BentoEmoji from '@/assets/emojis/bento.svg';
 import CalendarEmoji from '@/assets/emojis/calendar.svg';
+import GameEmoji from '@/assets/emojis/game.svg';
+import GraduationCapEmoji from '@/assets/emojis/graduation-cap.svg';
 import NoodlesEmoji from '@/assets/emojis/noodles.svg';
 import SpeechEmoji from '@/assets/emojis/speech.svg';
 import MapIcon from '@/assets/icons/blue-map.svg';
 import WebsiteIcon from '@/assets/icons/browser-window.svg';
+import ChatbotIcon from '@/assets/icons/chatbot.svg';
 import GuitarIcon from '@/assets/icons/guitar.svg';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { Href } from 'expo-router';
@@ -18,7 +21,12 @@ export interface Feature {
   href: Href;
   /** 전체 페이지에 NEW를 표시한다. 그다음 버전을 낼 때 지운다. */
   isNew?: boolean;
+  /** 전체 페이지에 베타를 표시한다. */
+  isBeta?: boolean;
 }
+
+/** 서버에서 챗봇을 닫으면 화면에서 이 기능을 숨긴다. */
+export const CHATBOT_HREF: Href = '/chat';
 
 const CAMPUS_MAP: Feature = { name: '캠퍼스 맵', Icon: MapIcon, href: '/campus-map', isNew: true };
 const RESTAURANT_MAP: Feature = { name: '맛집지도', Icon: NoodlesEmoji, href: '/restaurant-map' };
@@ -33,10 +41,12 @@ export const FEATURE_SECTIONS: { title: string; features: Feature[] }[] = [
   {
     title: '캠퍼스 생활',
     features: [
+      { name: '챗봇', Icon: ChatbotIcon, href: CHATBOT_HREF, isBeta: true },
       CAMPUS_MAP,
       { name: '라운지', Icon: SpeechEmoji, href: '/lounge', isNew: true },
       RESTAURANT_MAP,
-      UNIV_CLUB
+      UNIV_CLUB,
+      { name: '식판 쌓기', Icon: GameEmoji, href: '/tray-stacking', isNew: true }
     ]
   },
   {
@@ -49,6 +59,7 @@ export const FEATURE_SECTIONS: { title: string; features: Feature[] }[] = [
 ];
 
 export const ALARM_FEATURES: Feature[] = [
+  { name: '학과 공지 알림', Icon: GraduationCapEmoji, href: '/department' },
   { name: '식당메뉴 알림', Icon: BentoEmoji, href: '/meal-alarm' },
   { name: '학사일정 알림', Icon: CalendarEmoji, href: '/schedule-alarm' },
   { name: '키워드 알림', Icon: BellEmoji, href: '/keyword' }

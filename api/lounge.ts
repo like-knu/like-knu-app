@@ -64,6 +64,8 @@ export interface LoungePreviewItem {
 }
 
 export interface LoungePreviewData {
+  /** 보여줄 글이 없을 때 대신 보여준다. 질문이 없는 날에는 null */
+  todayQuestion: string | null;
   posts: LoungePreviewItem[];
   activePostCount: number;
   fallbackToAll: boolean;

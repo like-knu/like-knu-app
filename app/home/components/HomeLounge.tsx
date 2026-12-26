@@ -1,5 +1,4 @@
 import { LoungePreviewItem, useHomeLounge } from '@/api/lounge';
-import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
 import Emoji from '@/common/components/Emoji';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -22,7 +21,18 @@ const withAlpha = (hexColor: string, alpha: number) => {
 
 const ROLLING_INTERVAL = 4_000;
 
-/** 글을 한 줄씩 돌려 보여준다. 시스템의 '동작 줄이기' 설정이 켜져 있으면 애니메이션 없이 글만 바뀐다. */
+const QuestionChip = () => {
+  const { theme } = useTheme();
+  const palette = colors[theme];
+
+  return (
+    <View style={[styles.campusChip, { backgroundColor: palette.background }]}>
+      <FontText fontWeight="600" style={[styles.campusChipText, { color: palette.gray100 }]}>오늘의 질문</FontText>
+    </View>
+  );
+};
+
+/** 글을 하나씩 돌려 보여준다. 시스템의 '동작 줄이기' 설정이 켜져 있으면 애니메이션 없이 글만 바뀐다. */
 const LoungeTicker = ({ posts }: { posts: LoungePreviewItem[] }) => {
   const { theme } = useTheme();
   const palette = colors[theme];
@@ -52,40 +62,36 @@ const LoungeTicker = ({ posts }: { posts: LoungePreviewItem[] }) => {
       <LayoutAnimationConfig skipEntering>
         <Animated.View
           key={item.postId}
-          entering={FadeInDown.duration(350)}
-          exiting={FadeOutUp.duration(250)}
-          style={styles.previewRow}
+          // 여러 줄이라 함께 움직이면 글이 겹친다. 앞의 글이 사라진 뒤에 나타나게 한다.
+          entering={FadeInDown.delay(200).duration(300)}
+          exiting={FadeOutUp.duration(200)}
+          style={styles.preview}
         >
-          {itemCampus && (
-            <View
-              style={[
-                styles.campusChip,
-                { backgroundColor: withAlpha(itemAccent, theme === 'dark' ? 0.22 : 0.12) }
-              ]}
-            >
-              <FontText fontWeight="600" style={[styles.campusChipText, { color: itemAccent }]}>
-                {itemCampus.name}
+          <View style={styles.previewRow}>
+            {item.question ? <QuestionChip /> : itemCampus && (
+              <View
+                style={[
+                  styles.campusChip,
+                  { backgroundColor: withAlpha(itemAccent, theme === 'dark' ? 0.22 : 0.12) }
+                ]}
+              >
+                <FontText fontWeight="600" style={[styles.campusChipText, { color: itemAccent }]}>
+                  {itemCampus.name}
+                </FontText>
+              </View>
+            )}
+            <View style={styles.previewMetaRow}>
+              {item.totalReactions > 0
+                ? <Emoji name="fire" size={14} />
+                : item.replyCount > 0 && <Emoji name="speech" size={14} />}
+              <FontText style={[styles.previewMeta, { color: palette.gray200 }]}>
+                {item.totalReactions || item.replyCount || formatLoungeRelativeTime(item.createdAt)}
               </FontText>
             </View>
-          )}
-          {item.question && (
-            <View style={[styles.campusChip, { backgroundColor: palette.background }]}>
-              <FontText fontWeight="600" style={[styles.campusChipText, { color: palette.gray100 }]}>
-                오늘의 질문
-              </FontText>
-            </View>
-          )}
-          <FontText style={styles.previewContent} numberOfLines={1}>
+          </View>
+          <FontText style={styles.previewContent} numberOfLines={2} lineBreakStrategyIOS="hangul-word">
             {item.content.replace(/\s+/g, ' ')}
           </FontText>
-          <View style={styles.previewMetaRow}>
-            {item.totalReactions > 0
-              ? <Emoji name="fire" size={14} />
-              : item.replyCount > 0 && <Emoji name="speech" size={14} />}
-            <FontText style={[styles.previewMeta, { color: palette.gray200 }]}>
-              {item.totalReactions || item.replyCount || formatLoungeRelativeTime(item.createdAt)}
-            </FontText>
-          </View>
         </Animated.View>
       </LayoutAnimationConfig>
     </View>
@@ -125,34 +131,29 @@ const HomeLounge = () => {
         { backgroundColor: pressed ? palette.press : palette.container }
       ]}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.titleRow}>
-          <View style={[styles.liveDot, { backgroundColor: accentColor }]} />
-          <FontText fontWeight="700" style={styles.title}>
-            캠퍼스 라운지
+      <View style={styles.titleRow}>
+        <View style={[styles.liveDot, { backgroundColor: accentColor }]} />
+        <FontText fontWeight="700" style={styles.title}>라운지</FontText>
+        <View
+          style={[
+            styles.liveBadge,
+            { backgroundColor: withAlpha(accentColor, theme === 'dark' ? 0.22 : 0.1) }
+          ]}
+        >
+          <FontText fontWeight="600" style={[styles.liveBadgeText, { color: accentColor }]}>
+            24시간
           </FontText>
-          <View
-            style={[
-              styles.liveBadge,
-              { backgroundColor: withAlpha(accentColor, theme === 'dark' ? 0.22 : 0.1) }
-            ]}
-          >
-            <FontText fontWeight="600" style={[styles.liveBadgeText, { color: accentColor }]}>
-              24시간
-            </FontText>
-          </View>
         </View>
-        <ArrowRightIcon width={16} height={16} />
       </View>
 
       {data === undefined ? (
         <ActivityIndicator style={styles.loading} />
       ) : visiblePosts.length === 0 ? (
-        <View style={styles.emptyRow}>
-          <FontText style={[styles.emptyText, { color: palette.gray100 }]}>
-            캠퍼스 소식을 가장 먼저 남겨보세요
+        <View style={styles.preview}>
+          {data.todayQuestion && <View style={styles.previewRow}><QuestionChip /></View>}
+          <FontText style={styles.previewContent} numberOfLines={2} lineBreakStrategyIOS="hangul-word">
+            {data.todayQuestion ?? '요즘 어떻게 지내세요?'}
           </FontText>
-          <Emoji name="speech" size={16} />
         </View>
       ) : (
         <LoungeTicker posts={visiblePosts} />
@@ -165,15 +166,10 @@ export default HomeLounge;
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    flex: 1,
+    padding: 14,
     borderRadius: 16,
-    marginBottom: 10,
-    gap: 10
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between'
+    gap: 8
   },
   titleRow: {
     flexDirection: 'row',
@@ -199,22 +195,18 @@ const styles = StyleSheet.create({
   loading: {
     paddingVertical: 8
   },
-  emptyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4
-  },
-  emptyText: {
-    fontSize: 13
-  },
   ticker: {
-    height: 22,
+    height: 62,
     overflow: 'hidden'
   },
+  preview: {
+    gap: 4
+  },
   previewRow: {
-    height: 22,
+    height: 20,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 6
   },
   campusChip: {
@@ -226,8 +218,8 @@ const styles = StyleSheet.create({
     fontSize: 11
   },
   previewContent: {
-    flex: 1,
-    fontSize: 13
+    fontSize: 13,
+    lineHeight: 19
   },
   previewMetaRow: {
     flexDirection: 'row',

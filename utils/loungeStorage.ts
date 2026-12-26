@@ -10,7 +10,7 @@ const BLOCKED_AUTHORS_SWR_KEY = 'local/loungeBlockedAuthors';
 
 export interface BlockedLoungeAuthor {
   authorToken: string;
-  /** 차단할 때의 별명. 별명은 매일 바뀌고, 이 정보를 저장하기 전에 차단한 작성자에게는 없다. */
+  /** 차단할 때의 닉네임. 닉네임은 매일 바뀌고, 이 정보를 저장하기 전에 차단한 작성자에게는 없다. */
   nickname?: string;
   blockedAt?: string;
 }

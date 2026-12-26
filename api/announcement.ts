@@ -6,7 +6,7 @@ import http, { extractBodyFromResponse, extractMessageFromResponse } from '@/uti
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 
-export const useAnnouncements = (category: string) => {
+export const useAnnouncements = (category: string, departmentId?: number) => {
   const { campus } = useCampus();
   const { deviceId } = useDeviceId();
   const getKey = (index: number, previousPageData: any) => {
@@ -14,7 +14,9 @@ export const useAnnouncements = (category: string) => {
       return null;
     }
     if (campus && deviceId) {
-      return `/api/announcements/${category}?campus=${campusName[campus].value}&page=${index + 1}&deviceId=${deviceId}`;
+      const uri = `/api/announcements/${category}?campus=${campusName[campus].value}&page=${index + 1}&deviceId=${deviceId}`;
+      // 서버는 기기에서 고른 학과로 찾는다. 학과를 바꿨을 때 이전 학과의 목록과 섞이지 않게 주소를 구분한다.
+      return departmentId === undefined ? uri : `${uri}&departmentId=${departmentId}`;
     }
   };
 

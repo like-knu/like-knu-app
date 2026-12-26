@@ -14,6 +14,33 @@ import { Alert, BackHandler, Linking, Platform, StyleSheet, View } from 'react-n
 import WebView from '@/common/components/WebView';
 import { WebViewNativeEvent } from 'react-native-webview/lib/WebViewTypes';
 
+/**
+ * 학교 홈페이지는 화면 너비를 맞추면서 확대를 막는다. 너비는 그대로 두고 확대만 허용한다.
+ * 페이지가 열린 뒤나 화면을 돌릴 때 다시 막으므로 바뀔 때마다 푼다.
+ * 학과 홈페이지는 로딩이 끝났다는 신호가 오지 않을 때가 있어, 페이지가 열리기 전에 미리 넣는다.
+ */
+const ALLOW_ZOOM_SCRIPT = `
+  (function () {
+    var start = function () {
+      var viewport = document.querySelector('meta[name="viewport"]');
+      if (!viewport || window.__allowsZoom) return;
+      window.__allowsZoom = true;
+      var allowZoom = function () {
+        var kept = (viewport.getAttribute('content') || '').split(',')
+          .map(function (item) { return item.trim(); })
+          .filter(function (item) { return item && !/^(user-scalable|maximum-scale)\\s*=/i.test(item); });
+        var content = kept.concat('maximum-scale=5', 'user-scalable=yes').join(', ');
+        if (viewport.getAttribute('content') !== content) viewport.setAttribute('content', content);
+      };
+      allowZoom();
+      new MutationObserver(allowZoom).observe(viewport, { attributes: true, attributeFilter: ['content'] });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+  })();
+  true;
+`;
+
 interface AnnouncementViewProps {
   id: string;
   title: string;
@@ -102,6 +129,8 @@ const WebViewPage = ({ id, url, title, announcementTitle, isBookmarked }: Announ
           <WebView
             ref={webViewRef}
             source={{ uri: url }}
+            injectedJavaScriptBeforeContentLoaded={ALLOW_ZOOM_SCRIPT}
+            injectedJavaScript={ALLOW_ZOOM_SCRIPT}
             onLoadProgress={({ nativeEvent }) => {
               setProgress(nativeEvent.progress);
               if (nativeEvent.progress === 1) {
