@@ -144,8 +144,14 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
     isFollowingRef.current = contentSize.height - contentOffset.y - layoutMeasurement.height < FOLLOW_DISTANCE;
   };
 
-  const followAnswer = () => {
+  const scrollToLatest = () => {
     if (isFollowingRef.current) scrollRef.current?.scrollToEnd({ animated: false });
+  };
+
+  const followAnswer = () => {
+    scrollToLatest();
+    // Android는 새 내용을 그리기 전에 스크롤부터 해서 늘어난 만큼 덜 내려간다. 그린 뒤에 한 번 더 맞춘다.
+    requestAnimationFrame(scrollToLatest);
   };
 
   // 키보드가 올라와 화면이 줄어도 마지막 답변이 보이게 한다. 올라오는 중에는 화면 높이가 바뀌고 있어 끝난 뒤에 맞춘다.
