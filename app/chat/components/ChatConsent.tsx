@@ -2,6 +2,8 @@ import ChatbotIcon from '@/assets/icons/chatbot.svg';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
+import { PRIVACY_POLICY_URL } from '@/constants/link';
+import { openWebPage } from '@/utils/webPage';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -50,6 +52,16 @@ const ChatConsent = ({ accentColor, onAccept }: ChatConsentProps) => {
         <FontText style={[styles.notice, { color: palette.gray100 }]}>
           동의하지 않아도 다른 기능은 그대로 쓸 수 있어요.
         </FontText>
+        <Pressable
+          onPress={() => openWebPage(PRIVACY_POLICY_URL, '개인정보처리방침을 열지 못했어요.')}
+          hitSlop={8}
+          accessibilityRole="link"
+          style={({ pressed }) => [styles.policyLink, pressed && { opacity: 0.6 }]}
+        >
+          <FontText fontWeight="500" style={[styles.policyText, { color: palette.gray100 }]}>
+            개인정보처리방침 보기
+          </FontText>
+        </Pressable>
         <Pressable
           onPress={onAccept}
           accessibilityRole="button"
@@ -100,6 +112,13 @@ const styles = StyleSheet.create({
   notice: {
     fontSize: 12.5,
     textAlign: 'center'
+  },
+  policyLink: {
+    alignSelf: 'center'
+  },
+  policyText: {
+    fontSize: 12.5,
+    textDecorationLine: 'underline'
   },
   button: {
     height: 50,
