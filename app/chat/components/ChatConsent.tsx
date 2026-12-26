@@ -8,10 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /** 내용을 바꾸면 utils/chatStorage의 CONSENT_VERSION도 올린다. */
 const CONSENTS = [
   {
-    title: 'AI가 학교 정보를 찾아 답해요',
-    description: '질문과 대화 내용, 선택한 캠퍼스와 학과를 AI에 보내 답변을 만들어요. 전화번호나 계좌번호는 가리고 보내요.'
-  },
-  {
     title: '대화는 30일 뒤 자동으로 삭제돼요',
     description: '보고 있는 대화는 언제든지 바로 지울 수 있어요.'
   },
