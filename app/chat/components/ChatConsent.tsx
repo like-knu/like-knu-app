@@ -36,7 +36,7 @@ const ChatConsent = ({ accentColor, onAccept }: ChatConsentProps) => {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <ChatbotIcon width={48} height={48} />
-        <FontText fontWeight="700" style={styles.title}>{'학식, 셔틀버스, 공지까지\n한 번에 물어보세요'}</FontText>
+        <FontText fontWeight="700" style={styles.title}>{'학식부터 공지, 동아리까지\n한 번에 물어보세요'}</FontText>
         <View style={styles.items}>
           {CONSENTS.map(({ title, description }) => (
             <View key={title} style={styles.item} accessible>

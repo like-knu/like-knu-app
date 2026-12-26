@@ -34,7 +34,7 @@ const HomeChat = () => {
       <ChatbotIcon width={22} height={22} />
       <FontText fontWeight="700" style={styles.title}>챗봇에게 물어보세요</FontText>
       <FontText style={[styles.description, { color: palette.gray100 }]} numberOfLines={1}>
-        학식, 셔틀버스, 공지
+        학식, 공지, 장소, 동아리
       </FontText>
       <ArrowRightIcon width={16} height={16} />
     </Pressable>

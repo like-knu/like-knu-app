@@ -1,6 +1,7 @@
 import { sendDataReport } from '@/api/dataReport';
 import ThreeDotsIcon from '@/assets/icons/three-dots.svg';
 import ChatComposer from '@/app/chat/components/ChatComposer';
+import ChatIntro from '@/app/chat/components/ChatIntro';
 import ChatMessageItem from '@/app/chat/components/ChatMessageItem';
 import BackHeader from '@/common/components/BackHeader';
 import { useTheme } from '@/common/contexts/ThemeContext';
@@ -25,13 +26,6 @@ import {
   StyleSheet,
   View
 } from 'react-native';
-
-const SUGGESTIONS = [
-  '오늘 학식 뭐야?',
-  '다음 셔틀버스는 언제 출발해?',
-  '이번 달 학사일정 알려줘',
-  '지금 신청할 수 있는 장학금 있어?'
-];
 
 const REPORT_REASONS = [
   { reason: 'WRONG_INFO', label: '내용이 틀렸어요' },
@@ -192,28 +186,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
         onContentSizeChange={followAnswer}
       >
         {messages.length === 0 ? (
-          <View style={styles.intro}>
-            <FontText fontWeight="700" style={styles.introTitle}>무엇이 궁금하세요?</FontText>
-            <FontText style={[styles.introDescription, { color: palette.gray100 }]}>
-              학식, 셔틀버스, 학사일정, 공지, 장소, 동아리를 찾아서 알려드려요.
-            </FontText>
-            <View style={styles.suggestions}>
-              {SUGGESTIONS.map((suggestion) => (
-                <Pressable
-                  key={suggestion}
-                  onPress={() => submit(suggestion)}
-                  disabled={!canAsk}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.suggestion, {
-                    backgroundColor: pressed ? palette.press : palette.background,
-                    opacity: canAsk ? 1 : 0.5
-                  }]}
-                >
-                  <FontText fontWeight="500" style={styles.suggestionText}>{suggestion}</FontText>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+          <ChatIntro canAsk={canAsk} onSelect={submit} />
         ) : messages.map((message, index) => {
           const question = messages[index - 1];
           const isLast = index === messages.length - 1;
@@ -278,29 +251,5 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 24,
     gap: 20
-  },
-  intro: {
-    paddingTop: 16,
-    gap: 8
-  },
-  introTitle: {
-    fontSize: 22
-  },
-  introDescription: {
-    fontSize: 14.5,
-    lineHeight: 21
-  },
-  suggestions: {
-    alignItems: 'flex-start',
-    marginTop: 12,
-    gap: 8
-  },
-  suggestion: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 14
-  },
-  suggestionText: {
-    fontSize: 14.5
   }
 });
