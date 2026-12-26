@@ -1,8 +1,8 @@
 import { Department, MyDepartment, updateMyDepartment, useMyDepartment } from '@/api/department';
 import { useDeviceId } from '@/utils/device';
-import * as WebBrowser from 'expo-web-browser';
+import { openWebPage } from '@/utils/webPage';
 import { useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert } from 'react-native';
 
 /** 우리 학과와 알림 설정을 저장한다. 저장하지 못하면 안내하고 false를 돌려준다. */
 export const useSaveMyDepartment = () => {
@@ -38,13 +38,8 @@ export const useSaveMyDepartment = () => {
   return { save, pending };
 };
 
-export const openDepartmentHomepage = async ({ homepageUrl }: Pick<Department, 'homepageUrl'>) => {
-  try {
-    await WebBrowser.openBrowserAsync(homepageUrl);
-  } catch {
-    Linking.openURL(homepageUrl).catch(() => Alert.alert('오류', '학과 홈페이지를 열지 못했어요.'));
-  }
-};
+export const openDepartmentHomepage = ({ homepageUrl }: Pick<Department, 'homepageUrl'>) =>
+  openWebPage(homepageUrl, '학과 홈페이지를 열지 못했어요.');
 
 const normalize = (text: string) => text.toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g, '');
 

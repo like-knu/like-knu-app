@@ -13,11 +13,11 @@ import { fontName } from '@/constants/fonts';
 import {
   KNU_WEBSITES,
   WEBSITE_CATEGORIES,
-  WebsiteItem,
-  WebsiteNotice
+  WebsiteItem
 } from '@/constants/websites';
 import { getData, storeData } from '@/utils/storage';
 import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -54,7 +54,9 @@ const WebsitesPage = () => {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [cachedWebsites, setCachedWebsites] = useState<WebsiteItem[] | null>(null);
   const [showAllColleges, setShowAllColleges] = useState(false);
-  const [activeNotice, setActiveNotice] = useState<WebsiteNotice | null>(null);
+  /** 챗봇의 사이트 카드로 들어오면 바로 보여줄 안내 */
+  const { noticeId } = useLocalSearchParams<{ noticeId?: string }>();
+  const [activeNoticeId, setActiveNoticeId] = useState<string | null>(noticeId ?? null);
   const { data: remoteWebsites } = useWebsites();
 
   const websites = useMemo(() => {
@@ -99,6 +101,9 @@ const WebsitesPage = () => {
     }
   }, [remoteWebsites]);
 
+  // 안내를 연 뒤에 서버의 최신 목록이 와도 바뀐 내용이 보이게 한다.
+  const activeNotice = websites.find(({ id }) => id === activeNoticeId)?.notice ?? null;
+
   const toggleFavorite = (id: string) => {
     if (Platform.OS === 'ios') {
       Haptics.selectionAsync();
@@ -116,7 +121,7 @@ const WebsitesPage = () => {
       Haptics.selectionAsync();
     }
     if (item.notice) {
-      setActiveNotice(item.notice);
+      setActiveNoticeId(item.id);
       return;
     }
     if (!item.url) {
@@ -319,9 +324,9 @@ const WebsitesPage = () => {
         visible={activeNotice !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setActiveNotice(null)}
+        onRequestClose={() => setActiveNoticeId(null)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setActiveNotice(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setActiveNoticeId(null)}>
           <Pressable
             style={[styles.modalCard, { backgroundColor: palette.container }]}
             onPress={() => {}}
@@ -359,7 +364,7 @@ const WebsitesPage = () => {
                 </View>
 
                 <Pressable
-                  onPress={() => setActiveNotice(null)}
+                  onPress={() => setActiveNoticeId(null)}
                   accessibilityRole="button"
                   style={({ pressed }) => [
                     styles.modalConfirmButton,

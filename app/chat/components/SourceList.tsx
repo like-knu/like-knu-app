@@ -5,14 +5,17 @@ import CalendarEmoji from '@/assets/emojis/calendar.svg';
 import GraduationCapEmoji from '@/assets/emojis/graduation-cap.svg';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
 import AssignmentIcon from '@/assets/icons/assignment.svg';
+import MapIcon from '@/assets/icons/blue-map.svg';
+import WebsiteIcon from '@/assets/icons/browser-window.svg';
 import BusIcon from '@/assets/icons/bus-front.svg';
+import GuitarIcon from '@/assets/icons/guitar.svg';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { campusName } from '@/constants/campus';
 import colors from '@/constants/colors';
-import { openDepartmentHomepage } from '@/utils/department';
 import { showToast } from '@/utils/toast';
+import { openWebPage } from '@/utils/webPage';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { useRouter } from 'expo-router';
 import { ComponentType } from 'react';
@@ -25,7 +28,10 @@ const ICONS: Record<ChatSource['type'], ComponentType<SvgProps>> = {
   SCHEDULE: CalendarEmoji,
   ANNOUNCEMENT: AssignmentIcon,
   DEPARTMENT_HOMEPAGE: GraduationCapEmoji,
-  DEPARTMENT_SELECT: GraduationCapEmoji
+  DEPARTMENT_SELECT: GraduationCapEmoji,
+  PLACE: MapIcon,
+  WEBSITE: WebsiteIcon,
+  CLUB: GuitarIcon
 };
 
 /** 답변에 사용한 앱 화면으로 이동하는 목록 */
@@ -63,7 +69,18 @@ const SourceList = ({ sources }: { sources: ChatSource[] }) => {
         router.push('/department/select');
         break;
       case 'DEPARTMENT_HOMEPAGE':
-        if (source.url) openDepartmentHomepage({ homepageUrl: source.url });
+        if (source.url) openWebPage(source.url, '학과 홈페이지를 열지 못했어요.');
+        break;
+      case 'PLACE':
+        router.push({ pathname: '/campus-map', params: { placeId: source.id ?? '' } });
+        break;
+      case 'WEBSITE':
+        // 증명서 발급처럼 주소 없이 안내만 있는 사이트는 학교 사이트 화면에서 안내를 연다.
+        if (source.url) openWebPage(source.url, '사이트를 열지 못했어요.');
+        else router.push({ pathname: '/websites', params: { noticeId: source.id ?? '' } });
+        break;
+      case 'CLUB':
+        router.push({ pathname: '/univ-club', params: { clubId: source.id ?? '' } });
         break;
       case 'ANNOUNCEMENT':
         if (!source.url) return;

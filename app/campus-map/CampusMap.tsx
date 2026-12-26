@@ -18,6 +18,7 @@ import { fontName } from '@/constants/fonts';
 import { filterFacilities, matchesFilter, PLACE_FILTERS, PlaceFilter } from '@/constants/placeFilters';
 import { Place, PlaceFacility } from '@/types/campusMapTypes';
 import { PlaceSearchResult, searchPlaces } from '@/utils/campusPlace';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
 
@@ -26,6 +27,9 @@ const CampusMap = () => {
   const palette = colors[theme];
   const { campus: myCampus } = useCampus();
   const { data: places = [], error, mutate } = useCampusPlaces();
+  /** 챗봇의 장소 카드로 들어오면 처음에 보여줄 장소 */
+  const { placeId } = useLocalSearchParams<{ placeId?: string }>();
+  const openedPlaceIdRef = useRef<string>(undefined);
   const [campus, setCampus] = useState<Campuses>(myCampus ?? Campuses.SINGWAN);
   const [filter, setFilter] = useState<PlaceFilter | null>(null);
   const [query, setQuery] = useState('');
@@ -52,6 +56,15 @@ const CampusMap = () => {
     const subscription = Keyboard.addListener('keyboardDidHide', () => inputRef.current?.blur());
     return () => subscription.remove();
   }, []);
+
+  useEffect(() => {
+    if (!placeId || openedPlaceIdRef.current === placeId) return;
+    const place = places.find(({ id }) => String(id) === placeId);
+    if (!place) return;
+    openedPlaceIdRef.current = placeId;
+    setCampus(place.campus);
+    setSelected({ place, highlighted: [] });
+  }, [placeId, places]);
 
   const changeCampus = (next: Campuses | null) => {
     if (!next) return;

@@ -11,7 +11,8 @@ export type ChatSourceCampus = 'ALL' | 'SINGWAN' | 'CHEONAN' | 'YESAN';
 
 /** 답변에 사용한 앱 화면. 화면을 여는 데 필요 없는 값은 null이다. */
 export interface ChatSource {
-  type: 'MEAL' | 'SHUTTLE' | 'SCHEDULE' | 'ANNOUNCEMENT' | 'DEPARTMENT_HOMEPAGE' | 'DEPARTMENT_SELECT';
+  type: 'MEAL' | 'SHUTTLE' | 'SCHEDULE' | 'ANNOUNCEMENT' | 'DEPARTMENT_HOMEPAGE' | 'DEPARTMENT_SELECT'
+    | 'PLACE' | 'WEBSITE' | 'CLUB';
   title: string;
   campus: ChatSourceCampus | null;
   id: string | null;

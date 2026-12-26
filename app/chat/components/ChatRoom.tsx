@@ -195,7 +195,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
           <View style={styles.intro}>
             <FontText fontWeight="700" style={styles.introTitle}>무엇이 궁금하세요?</FontText>
             <FontText style={[styles.introDescription, { color: palette.gray100 }]}>
-              학식, 셔틀버스, 학사일정, 공지를 찾아서 알려드려요.
+              학식, 셔틀버스, 학사일정, 공지, 장소, 동아리를 찾아서 알려드려요.
             </FontText>
             <View style={styles.suggestions}>
               {SUGGESTIONS.map((suggestion) => (
