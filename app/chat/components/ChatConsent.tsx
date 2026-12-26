@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /** 내용을 바꾸면 utils/chatStorage의 CONSENT_VERSION도 올린다. */
 const CONSENTS = [
   {
-    title: '대화는 30일 뒤 자동으로 삭제돼요',
-    description: '보고 있는 대화는 언제든지 바로 지울 수 있어요.'
+    title: '대화는 90일 뒤 자동으로 삭제돼요',
+    description: '지금 보는 대화는 메뉴에서 바로 삭제할 수 있어요.'
   },
   {
     title: '개인정보는 입력하지 마세요',
@@ -17,7 +17,7 @@ const CONSENTS = [
   },
   {
     title: '답변이 틀릴 수 있어요',
-    description: '신청 기간이나 금액처럼 중요한 내용은 원문 공지를 꼭 확인해 주세요.'
+    description: '신청 기간이나 금액처럼 중요한 내용은 공지 원문을 꼭 확인해 주세요.'
   }
 ];
 
