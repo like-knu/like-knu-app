@@ -191,7 +191,7 @@ export const useChat = () => {
     }
   };
 
-  const ask = async (content: string): Promise<AskResult> => {
+  const ask = async (content: string, announcementId?: string): Promise<AskResult> => {
     if (!deviceId || isAnsweringRef.current) return { accepted: false, message: '잠시 후 다시 질문해 주세요.' };
     const { signal } = sessionRef.current;
     const localKey = `local-${localKeyRef.current++}`;
@@ -211,6 +211,7 @@ export const useChat = () => {
         deviceId,
         conversationId: conversationIdRef.current,
         content,
+        announcementId,
         signal,
         onEvent: (event) => {
           if (signal.aborted) return;

@@ -14,26 +14,33 @@ const SUGGESTIONS = [
   ['밴드 동아리 뭐 있어?', '사진 동아리 있어?', '동아리 뭐 있어?']
 ];
 
+const ANNOUNCEMENT_SUGGESTIONS = ['핵심만 짧게 알려줘', '언제까지야?', '누가 대상이야?', '어디에 문의해?'];
+
 const pickSuggestions = () => SUGGESTIONS.map(
   (questions) => questions[Math.floor(Math.random() * questions.length)]
 );
 
 interface ChatIntroProps {
   canAsk: boolean;
+  /** 공지 하나를 정해 묻고 있는지 여부 */
+  isAboutAnnouncement: boolean;
   onSelect: (question: string) => void;
 }
 
 /** 대화가 없을 때 보이는 안내. 새로 나타날 때마다 추천 질문을 다시 고르고, 보는 동안에는 바꾸지 않는다. */
-const ChatIntro = ({ canAsk, onSelect }: ChatIntroProps) => {
+const ChatIntro = ({ canAsk, isAboutAnnouncement, onSelect }: ChatIntroProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
-  const [suggestions] = useState(pickSuggestions);
+  const [generalSuggestions] = useState(pickSuggestions);
+  const suggestions = isAboutAnnouncement ? ANNOUNCEMENT_SUGGESTIONS : generalSuggestions;
 
   return (
     <View style={styles.container}>
       <FontText fontWeight="700" style={styles.title}>무엇이 궁금하세요?</FontText>
       <FontText style={[styles.description, { color: palette.gray100 }]}>
-        {'학식, 셔틀버스, 학사일정, 공지는 물론\n건물 위치, 학교 사이트, 동아리도 찾아드려요.'}
+        {isAboutAnnouncement
+          ? '공지 내용을 읽고 답해드려요.\n이미지는 읽지 못해요.'
+          : '학식, 셔틀버스, 학사일정, 공지는 물론\n건물 위치, 학교 사이트, 동아리도 찾아드려요.'}
       </FontText>
       <View style={styles.suggestions}>
         {suggestions.map((suggestion) => (
