@@ -1,15 +1,20 @@
 import { OperatingStatus } from '@/constants/meal';
 import { OperatingType } from '@/types/mealTypes';
 
-export const determineTimeStatus = (timeRange: string): OperatingType => {
-  const currentDate = new Date();
-  const [startTime, endTime] = timeRange.split(' ~ ');
+const TIME_RANGE = /^(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})$/;
 
+/** '11:30 ~ 13:30' 형식의 운영 시간으로 지금 상태를 정한다. 읽을 수 없는 형식이면 null을 반환한다. */
+export const determineTimeStatus = (timeRange: string): OperatingType | null => {
+  const matched = timeRange.trim().match(TIME_RANGE);
+  if (!matched) return null;
+
+  const [startHour, startMinute, endHour, endMinute] = matched.slice(1).map(Number);
+  const currentDate = new Date();
   const start = new Date(currentDate);
   const end = new Date(currentDate);
 
-  start.setHours(parseInt(startTime.split(':')[0]), parseInt(startTime.split(':')[1]), 0, 0);
-  end.setHours(parseInt(endTime.split(':')[0]), parseInt(endTime.split(':')[1]), 0, 0);
+  start.setHours(startHour, startMinute, 0, 0);
+  end.setHours(endHour, endMinute, 0, 0);
 
   if (currentDate < start) {
     return OperatingStatus.PREPARE as OperatingType;
@@ -19,6 +24,10 @@ export const determineTimeStatus = (timeRange: string): OperatingType => {
     return OperatingStatus.OPERATE as OperatingType;
   }
 };
+
+/** 기기의 시간대와 관계없이 한국 날짜를 yyyy-MM-dd로 반환한다. 서버가 보낸 날짜와 비교할 때 쓴다. */
+export const toSeoulDate = (date: Date) =>
+  new Date(date.getTime() + 9 * 60 * 60_000).toISOString().slice(0, 10);
 
 /**
  * '오후 2시 57분'처럼 오늘 출발하는 버스의 남은 시간(분)을 계산한다.

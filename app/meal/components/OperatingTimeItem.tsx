@@ -14,15 +14,20 @@ export interface OperatingTimeProps {
 const OperatingTimeItem = ({ operatingTime, isToday }: OperatingTimeProps) => {
   const { theme } = useTheme();
   const operatingStatus = isToday ? determineTimeStatus(operatingTime) : OperatingStatus.PREPARE as OperatingType;
-  const backgroundColor = colors[theme].operationStatus[operatingStatus.value].background;
-  const textColor = colors[theme].operationStatus[operatingStatus.value].text;
-  const operatingName = operatingStatus.name;
+  const backgroundColor = operatingStatus
+    ? colors[theme].operationStatus[operatingStatus.value].background
+    : colors[theme].background;
+  const textColor = operatingStatus
+    ? colors[theme].operationStatus[operatingStatus.value].text
+    : colors[theme].gray100;
+  // 운영 시간을 읽을 수 없으면 상태 없이 시간만 보여준다.
+  const label = operatingStatus ? `${operatingStatus.name} ${operatingTime}` : operatingTime;
 
   return (
     <View
       style={[styles.operatingTimeContainer, { backgroundColor: backgroundColor }]}>
       <FontText fontWeight="600"
-                style={[styles.operatingTime, { color: textColor }]}>{`${operatingName} ${operatingTime}`}</FontText>
+                style={[styles.operatingTime, { color: textColor }]}>{label}</FontText>
     </View>
   );
 };
