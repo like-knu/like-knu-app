@@ -36,7 +36,9 @@ export const useHomeBuses = (isFocused: boolean) => {
   return result;
 };
 
-export const useHomeMeal = () => {
+const HOME_MEAL_REFRESH_INTERVAL = 5 * 60_000;
+
+export const useHomeMeal = (isFocused: boolean) => {
   const { campus } = useCampus();
   const getHomeMeals = async (uri: string, campus: Campuses | null) => {
     if (campus) {
@@ -45,7 +47,10 @@ export const useHomeMeal = () => {
     }
   };
 
-  return useSWR(['/api/v2/main/menus', campus], ([uri, campus]) => getHomeMeals(uri, campus));
+  const result = useSWR(['/api/v2/main/menus', campus], ([uri, campus]) => getHomeMeals(uri, campus));
+  // 홈을 켜 둔 채 운영 시간이 끝나면 다음 끼니로 바뀌게 한다.
+  useFocusPolling(isFocused, result.mutate, HOME_MEAL_REFRESH_INTERVAL);
+  return result;
 };
 
 export const useHomeCalendar = () => {

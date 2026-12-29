@@ -1,66 +1,127 @@
 import { useHomeCalendar } from '@/api/home';
-import CalendarItem from '@/app/calendar/components/CalendarItem';
-import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
+import HomeCardTitle from '@/app/home/components/HomeCardTitle';
 import CardContainer from '@/common/components/CardContainer';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
-import { useRouter } from 'expo-router';
+import { HomeCalendarProps } from '@/types/homeType';
+import {
+  formatShortDate,
+  formatShortDateWithDay,
+  getDaysUntil,
+  parseDate,
+  selectHomeSchedules,
+  toDateKey
+} from '@/utils/schedule';
+import { useNow } from '@/utils/useNow';
+import { useOnDateChange } from '@/utils/useOnDateChange';
+import { useIsFocused, useRouter } from 'expo-router';
 import React from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-const HomeCalendar = () => {
-  const { data } = useHomeCalendar();
+const MAX_SCHEDULES = 3;
+
+const describeSchedule = (schedule: HomeCalendarProps, now: Date) => {
+  if (!schedule.startDate || !schedule.endDate) {
+    return { active: schedule.isToday, badge: schedule.isToday ? '진행 중' : null, date: schedule.scheduleDate };
+  }
+
+  const start = parseDate(schedule.startDate);
+  const end = parseDate(schedule.endDate);
+  const daysUntilStart = getDaysUntil(start, now);
+  const isOneDay = schedule.startDate === schedule.endDate;
+  const active = daysUntilStart <= 0;
+
+  if (isOneDay) {
+    return { active, badge: active ? '오늘' : `D-${daysUntilStart}`, date: formatShortDateWithDay(start) };
+  }
+  return active
+    ? { active, badge: '진행 중', date: `~ ${formatShortDate(end)}` }
+    : { active, badge: `D-${daysUntilStart}`, date: `${formatShortDate(start)} ~ ${formatShortDate(end)}` };
+};
+
+const HomeCalendarItem = ({ schedule, now }: { schedule: HomeCalendarProps, now: Date }) => {
   const { theme } = useTheme();
-  const router = useRouter();
+  const palette = colors[theme];
+  const { active, badge, date } = describeSchedule(schedule, now);
+  const activeColors = palette.operationStatus.operate;
 
   return (
-    <View style={{ flex: 1 }}>
-      <Pressable onPress={() => router.push('/calendar')}>
+    <View style={styles.item}>
+      {badge && (
+        <View style={[styles.badge, { backgroundColor: active ? activeColors.background : palette.background }]}>
+          <FontText fontWeight="600" style={[styles.badgeText, { color: active ? activeColors.text : palette.gray100 }]}>
+            {badge}
+          </FontText>
+        </View>
+      )}
+      <FontText fontWeight="500" style={styles.contents} numberOfLines={1}>{schedule.scheduleContents}</FontText>
+      <FontText style={[styles.date, { color: palette.gray100 }]}>{date}</FontText>
+    </View>
+  );
+};
+
+const HomeCalendar = () => {
+  const { data, mutate } = useHomeCalendar();
+  const { theme } = useTheme();
+  const palette = colors[theme];
+  const router = useRouter();
+  const now = useNow(useIsFocused());
+  useOnDateChange(toDateKey(now), mutate);
+  const schedules = selectHomeSchedules(data ?? [], now, MAX_SCHEDULES);
+
+  return (
+    <Pressable style={styles.container} accessibilityRole="button" onPress={() => router.push('/calendar')}>
+      {({ pressed }) => (
         <CardContainer
-          title={
-            <View style={styles.titleContainer}>
-              <FontText fontWeight="700" style={styles.title}>학사일정</FontText>
-              <ArrowRightIcon />
-            </View>
-          }
-          style={{ height: 232 }}
+          title={<HomeCardTitle title="학사일정" />}
+          style={{ backgroundColor: pressed ? palette.press : palette.container }}
         >
           {data === undefined ? (
-            <ActivityIndicator style={{ flex: 1 }} />
-          ) : data && data.length > 0 ? (
-            <FlatList
-              scrollEnabled={false}
-              data={data}
-              renderItem={
-                ({ item }) => <CalendarItem item={item} />}
-              keyExtractor={(item) => item.scheduleId}
-            />
+            <ActivityIndicator style={{ paddingVertical: 20 }} />
+          ) : schedules.length > 0 ? (
+            schedules.map((schedule) => (
+              <HomeCalendarItem key={schedule.scheduleId} schedule={schedule} now={now} />
+            ))
           ) : (
-            <View>
-              <FontText style={[styles.emptyMessage, { color: colors[theme].gray100 }]} numberOfLines={1}>
-                4주 이내에 일정이 없어요
-              </FontText>
-            </View>
+            <FontText style={[styles.empty, { color: palette.gray100 }]}>예정된 일정이 없어요</FontText>
           )}
         </CardContainer>
-      </Pressable>
-    </View>
+      )}
+    </Pressable>
   );
 };
 
 export default HomeCalendar;
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    marginTop: 10
+  },
+  item: {
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10
+    gap: 8
   },
-  title: {
-    fontSize: 18
+  badge: {
+    minWidth: 48,
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6
   },
-  emptyMessage: {
+  badgeText: {
+    fontSize: 11
+  },
+  contents: {
+    flex: 1,
+    fontSize: 14
+  },
+  date: {
     fontSize: 12
+  },
+  empty: {
+    fontSize: 13
   }
 });
