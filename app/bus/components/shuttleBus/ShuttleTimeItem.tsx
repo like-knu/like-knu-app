@@ -1,59 +1,50 @@
-import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
-import colors, { campusColors } from '@/constants/colors';
+import colors from '@/constants/colors';
 import { ShuttleTimeProps } from '@/types/busTypes';
 import { StyleSheet, View } from 'react-native';
 
-export interface ShuttleTimeItemProps extends ShuttleTimeProps {
-  isRunning: boolean;
+interface ShuttleTimeItemProps extends ShuttleTimeProps {
   isLast: boolean;
+  /** 지나간 버스는 흐리게 보여준다. */
+  isPassed: boolean;
 }
 
-const ShuttleTimeItem = ({ arrivalStop, arrivalTime, isRunning, isLast }: ShuttleTimeItemProps) => {
+const ShuttleTimeItem = ({ arrivalStop, arrivalTime, isLast, isPassed }: ShuttleTimeItemProps) => {
   const { theme } = useTheme();
-  const { campus } = useCampus();
-  const color = isRunning ? campusColors[campus!] : colors[theme].gray100;
+  const { gray100, contrast } = colors[theme];
+  const fontWeight = isLast ? '600' : '400';
 
   return (
-    <>
-      <View style={styles.container}>
-        <View style={styles.stopContainer}>
-          <View style={[styles.circleGraphics, { borderColor: color }]} />
-          <FontText fontWeight="500" style={[styles.time, { color: colors[theme].gray100 }]}>{arrivalTime}</FontText>
-        </View>
-        <FontText fontWeight="500">{arrivalStop}</FontText>
-      </View>
-      {!isLast && <View style={[styles.lineGraphics, { backgroundColor: color }]}></View>}
-    </>
+    <View style={styles.container}>
+      <FontText fontWeight={fontWeight} style={[styles.time, { color: gray100 }]}>{arrivalTime}</FontText>
+      <FontText fontWeight={fontWeight} style={[styles.stop, { color: isPassed ? gray100 : contrast }]}>
+        {arrivalStop}
+      </FontText>
+      {isLast && <FontText style={[styles.arrival, { color: gray100 }]}>도착</FontText>}
+    </View>
   );
 };
 
-export default ShuttleTimeItem
+export default ShuttleTimeItem;
 
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    alignItems: 'center'
-  },
-  stopContainer: {
-    flexDirection: 'row',
-    alignItems: 'center'
-  },
-  circleGraphics: {
-    borderWidth: 3,
-    borderRadius: 8,
-    width: 15,
-    height: 15
+    alignItems: 'baseline',
+    paddingVertical: 4
   },
   time: {
-    width: 46,
-    marginLeft: 6
+    width: 50,
+    fontSize: 15,
+    fontVariant: ['tabular-nums']
   },
-  lineGraphics: {
-    height: 16,
-    width: 3,
-    marginLeft: 6,
-    marginVertical: -3
+  stop: {
+    flex: 1,
+    fontSize: 15
+  },
+  arrival: {
+    fontSize: 13,
+    marginLeft: 8
   }
 });
