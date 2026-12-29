@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /** 내용을 바꾸면 utils/chatStorage의 CONSENT_VERSION도 올린다. */
 const CONSENTS = [
   {
-    title: '질문을 외부 AI로 보내요',
+    title: '질문을 외부 AI에 보내요',
     description: '답변을 만들기 위해 질문과 최근 대화, 캠퍼스, 학과 정보를 보내요. AI를 제공하는 회사는 개인정보처리방침에서 확인할 수 있어요.'
   },
   {
