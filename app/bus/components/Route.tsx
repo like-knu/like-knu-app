@@ -39,10 +39,13 @@ const styles = StyleSheet.create({
   smallName: {
     fontSize: 14
   },
+  // 아이콘 그림의 왼쪽 여백이 오른쪽보다 넓어, 보이는 간격이 같도록 다르게 준다.
   icon: {
-    marginHorizontal: 10
+    marginLeft: 3,
+    marginRight: 5
   },
   smallIcon: {
-    marginHorizontal: 6
+    marginLeft: 2,
+    marginRight: 3
   }
 });

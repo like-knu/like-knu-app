@@ -5,7 +5,7 @@ import colors from '@/constants/colors';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 interface BusTypeTabsProps {
-  activeType: BusType;
+  activeType: BusType | null;
   onSelect: (type: BusType) => void;
 }
 
@@ -22,12 +22,13 @@ const BusTypeTabs = ({ activeType, onSelect }: BusTypeTabsProps) => {
             key={value}
             onPress={() => onSelect(value)}
             hitSlop={8}
+            style={[styles.tab, { borderBottomColor: isActive ? colors[theme].contrast : 'transparent' }]}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
           >
             <FontText
               fontWeight="700"
-              style={[styles.name, { color: colors[theme][isActive ? 'contrast' : 'gray200'] }]}
+              style={[styles.name, { color: colors[theme][isActive ? 'contrast' : 'gray100'] }]}
             >
               {name}
             </FontText>
@@ -44,6 +45,10 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     gap: 16
+  },
+  tab: {
+    paddingBottom: 4,
+    borderBottomWidth: 3
   },
   name: {
     fontSize: 22
