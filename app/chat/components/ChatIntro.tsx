@@ -39,7 +39,7 @@ const ChatIntro = ({ canAsk, isAboutAnnouncement, onSelect }: ChatIntroProps) =>
       <FontText fontWeight="700" style={styles.title}>무엇이 궁금하세요?</FontText>
       <FontText style={[styles.description, { color: palette.gray100 }]}>
         {isAboutAnnouncement
-          ? '공지 내용을 읽고 답해드려요.\n이미지 속 내용은 읽지 못해요.'
+          ? '공지 내용을 읽고 답해드려요.\n이미지 속 글자는 잘못 읽을 수 있어요.'
           : '학식, 셔틀버스, 학사일정, 공지는 물론\n건물 위치, 학교 사이트, 동아리도 찾아드려요.'}
       </FontText>
       <View style={styles.suggestions}>
