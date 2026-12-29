@@ -106,6 +106,8 @@ interface AskOptions {
   /** 이어서 질문할 대화. 새 대화면 null */
   conversationId: string | null;
   content: string;
+  /** 보면서 묻는 공지 */
+  announcementId?: string;
   signal: AbortSignal;
   onEvent: (event: ChatEvent) => void;
 }
@@ -114,7 +116,9 @@ interface AskOptions {
  * 질문을 보내고 답변을 조각으로 받는다. axios는 응답을 나눠 받지 못해 expo/fetch를 쓴다.
  * 연결이 끊겨도 서버는 답변을 끝까지 만들므로, 오류가 나면 대화를 다시 불러와야 한다.
  */
-export const askChat = async ({ deviceId, conversationId, content, signal, onEvent }: AskOptions) => {
+export const askChat = async ({
+  deviceId, conversationId, content, announcementId, signal, onEvent
+}: AskOptions) => {
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal.addEventListener('abort', abort);
@@ -128,7 +132,7 @@ export const askChat = async ({ deviceId, conversationId, content, signal, onEve
     const response = await fetch(`${API_URL}/api/chat/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'Device-Id': deviceId },
-      body: JSON.stringify({ conversationId, content }),
+      body: JSON.stringify({ conversationId, content, announcementId }),
       signal: controller.signal
     });
     // 서버가 질문을 받은 뒤 중간에서 끊겨도 5xx가 올 수 있어, 거절로 보지 않고 질문을 받았는지 확인하게 한다.

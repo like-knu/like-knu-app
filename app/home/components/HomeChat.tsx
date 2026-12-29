@@ -6,17 +6,34 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { CHATBOT_HREF, logFeatureOpen } from '@/constants/features';
+import { getLastChatAvailable, saveLastChatAvailable } from '@/utils/chatStorage';
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-/** 챗봇으로 가는 카드. 서버에서 챗봇을 닫으면 보이지 않는다. */
+/**
+ * 챗봇으로 가는 카드. 서버에서 챗봇을 닫으면 보이지 않는다.
+ * 응답을 받기 전에는 마지막으로 확인한 상태를 따라, 앱을 켤 때 카드가 늦게 끼어들지 않게 한다.
+ */
 const HomeChat = () => {
   const { theme } = useTheme();
   const palette = colors[theme];
   const router = useRouter();
   const { data: status } = useChatStatus();
 
-  if (!status?.available) return null;
+  const available = status?.available;
+  const [lastAvailable, setLastAvailable] = useState(false);
+
+  useEffect(() => {
+    getLastChatAvailable().then(setLastAvailable);
+  }, []);
+
+  useEffect(() => {
+    if (available === undefined) return;
+    saveLastChatAvailable(available);
+  }, [available]);
+
+  if (!(available ?? lastAvailable)) return null;
 
   const open = () => {
     logFeatureOpen(CHATBOT_HREF, 'home');

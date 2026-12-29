@@ -1,5 +1,6 @@
 import HomeAnnouncement from '@/app/home/components/HomeAnnouncement';
 import HomeBanner from '@/app/home/components/HomeBanner';
+import HomeBus from '@/app/home/components/HomeBus';
 import HomeCalendar from '@/app/home/components/HomeCalendar';
 import HomeChat from '@/app/home/components/HomeChat';
 import HomeHeader from '@/app/home/components/HomeHeader';
@@ -78,12 +79,11 @@ const Home = () => {
           <HomeLounge />
           <HomeTrayStacking />
         </View>
-        <HomeAnnouncement />
+        <HomeMeal />
         <HomeNativeAdCard />
-        <View style={{ flexDirection: 'row', marginTop: 10, gap: 10 }}>
-          <HomeMeal />
-          <HomeCalendar />
-        </View>
+        <HomeCalendar />
+        <HomeAnnouncement />
+        <HomeBus />
       </ScrollView>
     </PageLayout>
   );

@@ -13,7 +13,7 @@ import {
   TRAY_HEIGHT,
   TrayRecord
 } from '@/constants/trayStacking';
-import * as Haptics from 'expo-haptics';
+import { vibrateOnGameOver, vibrateOnLand } from '@/utils/trayHaptics';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, PixelRatio, StyleSheet, View } from 'react-native';
 import { GestureDetector, useManualGesture } from 'react-native-gesture-handler';
@@ -107,7 +107,7 @@ const TrayBoard = ({ isPlaying, onLand, onGameOver }: TrayBoardProps) => {
 
     if (!isLanded) {
       isOverRef.current = true;
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      vibrateOnGameOver();
       fallDirection.value = Math.sign(offset);
       fall.value = withTiming(1, {
         duration: FALL_MS,
@@ -119,7 +119,7 @@ const TrayBoard = ({ isPlaying, onLand, onGameOver }: TrayBoardProps) => {
     }
 
     if (isPerfect) perfectsRef.current += 1;
-    Haptics.impactAsync(isPerfect ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light);
+    vibrateOnLand(isPerfect);
     setStack([...stack, tray]);
     onLand({ floors: level, perfects: perfectsRef.current }, isPerfect);
   };

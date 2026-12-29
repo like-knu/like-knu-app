@@ -2,9 +2,14 @@ import { campusName, Campuses } from '@/constants/campus';
 import { TrayRecord } from '@/constants/trayStacking';
 import { useDeviceId } from '@/utils/device';
 import http, { extractBodyFromResponse } from '@/utils/http';
+import { useState } from 'react';
 import useSWR from 'swr';
+import useSWRInfinite from 'swr/infinite';
 
 const LEADERBOARD_URI = '/api/tray-stacking/leaderboard';
+const RANKING_URI = '/api/tray-stacking/ranking';
+/** 서버가 한 번에 주는 인원 */
+export const RANKING_PAGE_SIZE = 50;
 
 export interface TrayRanker {
   rank: number;
@@ -47,6 +52,16 @@ export interface TrayLeaderboard {
   lastWeek: { winnerCampus: Campuses | null; champions: TrayRanker[] } | null;
 }
 
+export interface TrayRankingPage {
+  playerCount: number;
+  rankers: TrayRanker[];
+  hasNext: boolean;
+  /** 이번 주 기록이 없으면 null */
+  me: TrayRanker | null;
+  /** 전체 순위에서 내가 몇 번째인지(0부터). 공동 순위가 있으면 순위와 다르다. */
+  myIndex: number | null;
+}
+
 const fetchLeaderboard = async (deviceId: string) => {
   const response = await http.getWithParams<TrayLeaderboard>(LEADERBOARD_URI, { deviceId });
   return extractBodyFromResponse<TrayLeaderboard>(response);
@@ -55,6 +70,24 @@ const fetchLeaderboard = async (deviceId: string) => {
 export const useTrayLeaderboard = () => {
   const { deviceId } = useDeviceId();
   return useSWR(deviceId ? [LEADERBOARD_URI, deviceId] : null, ([, id]) => fetchLeaderboard(id));
+};
+
+const fetchRankingPage = async (deviceId: string, page: number) => {
+  const response = await http.getWithParams<TrayRankingPage>(RANKING_URI, { deviceId, page });
+  return extractBodyFromResponse<TrayRankingPage>(response);
+};
+
+/** 이번 주 전체 순위를 나눠서 불러온다. */
+export const useTrayRankingPages = (onError: VoidFunction) => {
+  const { deviceId } = useDeviceId();
+  // 그사이 바뀐 순위와 섞이지 않도록 화면을 열 때마다 처음부터 새로 불러온다.
+  const [openedAt] = useState(Date.now);
+  const getKey = (index: number, previousPage: TrayRankingPage | null) => {
+    if (!deviceId || (previousPage && !previousPage.hasNext)) return null;
+    return [RANKING_URI, deviceId, index + 1, openedAt] as const;
+  };
+
+  return useSWRInfinite(getKey, ([, id, page]) => fetchRankingPage(id, page), { revalidateFirstPage: false, onError });
 };
 
 /** 서버가 시작 시각을 기억해 두고 기록이 가능한 시간인지 확인한다. */

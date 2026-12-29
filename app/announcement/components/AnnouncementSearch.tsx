@@ -1,4 +1,5 @@
 import { useAnnouncementsSearch } from '@/api/announcement';
+import AskChatButton from '@/common/components/AskChatButton';
 import InfiniteScrollView from '@/common/components/InfiniteScrollView';
 import PageLayout from '@/common/components/PageLayout';
 import SearchHeader from '@/common/components/SearchHeader';
@@ -11,12 +12,15 @@ import { getAnalytics, logSearch } from '@react-native-firebase/analytics';
 import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const AnnouncementSearch = () => {
   const { theme } = useTheme();
+  const { bottom } = useSafeAreaInsets();
   const [keyword, setKeyword] = useState<string>('');
   const {
     data,
+    error,
     size,
     setSize,
     isLoading,
@@ -24,6 +28,8 @@ const AnnouncementSearch = () => {
     mutate
   } = useAnnouncementsSearch(keyword);
   const announcements = flatMapRemoveDuplicate<AnnouncementProps[]>(data);
+  // 더 불러올 공지가 없으면 마지막 페이지가 비어 있다.
+  const isLastPage = data?.at(-1)?.length === 0;
   const pathname = usePathname();
 
   useEffect(() => {
@@ -60,15 +66,19 @@ const AnnouncementSearch = () => {
           isValidating={isValidating}
           isLoading={isLoading}
           mutate={mutate}
+          bottomInset={bottom}
+          footer={isLastPage && !error
+            ? <AskChatButton question={keyword} from="announcement_search" hasResults /> : undefined}
         /> :
         <KeyboardAvoidingView
           onTouchStart={Keyboard.dismiss}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}
         >
           <FontText fontWeight="500" style={[styles.emptyMessage, { color: colors[theme].gray100 }]}>
             검색 결과가 없어요
           </FontText>
+          {!error && <AskChatButton question={keyword} from="announcement_search" />}
         </KeyboardAvoidingView>
       }
     </PageLayout>

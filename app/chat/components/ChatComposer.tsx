@@ -7,12 +7,13 @@ import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** 서버의 MAX_QUESTION_LENGTH와 맞춘다. */
-const MAX_LENGTH = 300;
+export const MAX_LENGTH = 300;
 
 interface ChatComposerProps {
   accentColor: string;
   draft: string;
   onChangeDraft: (draft: string) => void;
+  placeholder: string;
   /** 질문할 수 없는 이유. 있으면 입력창에 대신 보여준다. */
   disabledReason: string | null;
   notice: string;
@@ -23,7 +24,7 @@ interface ChatComposerProps {
 }
 
 const ChatComposer = ({
-  accentColor, draft, onChangeDraft, disabledReason, notice, isAnswering, canStop, onSubmit, onStop
+  accentColor, draft, onChangeDraft, placeholder, disabledReason, notice, isAnswering, canStop, onSubmit, onStop
 }: ChatComposerProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
@@ -56,7 +57,7 @@ const ChatComposer = ({
             value={draft}
             onChangeText={onChangeDraft}
             editable={!disabledReason}
-            placeholder={disabledReason ?? '궁금한 걸 물어보세요'}
+            placeholder={disabledReason ?? placeholder}
             placeholderTextColor={palette.gray200}
             style={[styles.input, { color: palette.contrast }]}
             multiline

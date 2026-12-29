@@ -1,7 +1,7 @@
 import AnnouncementItem from '@/app/announcement/components/AnnouncementItem';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import colors from '@/constants/colors';
-import React, { useEffect, useRef } from 'react';
+import React, { ReactElement, useEffect, useRef } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, RefreshControl, StyleSheet, View } from 'react-native';
 
 interface InfiniteScrollViewProps {
@@ -13,6 +13,8 @@ interface InfiniteScrollViewProps {
   mutate: () => void;
   adMutate?: () => void;
   bottomInset?: number;
+  /** 목록 맨 아래에 보여줄 내용. 불러오는 동안에는 로딩 표시가 대신 나온다. */
+  footer?: ReactElement;
 }
 
 const InfiniteScrollView = ({
@@ -23,7 +25,8 @@ const InfiniteScrollView = ({
                               isLoading,
                               mutate,
                               adMutate,
-                              bottomInset = 0
+                              bottomInset = 0,
+                              footer
                             }: InfiniteScrollViewProps) => {
   const { theme } = useTheme();
   const contentRef = useRef<FlatList>(null);
@@ -52,7 +55,7 @@ const InfiniteScrollView = ({
       keyExtractor={(item) => item.announcementId}
       onEndReached={handleEndReached}
       onEndReachedThreshold={0.5}
-      ListFooterComponent={() => isValidating ? activityIndicator : null}
+      ListFooterComponent={isValidating ? activityIndicator : footer}
       onTouchStart={Keyboard.dismiss}
       refreshControl={
         <RefreshControl

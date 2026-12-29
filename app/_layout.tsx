@@ -23,7 +23,7 @@ import { StatusBar } from 'expo-status-bar';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import * as Updates from 'expo-updates';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, AppStateStatus, View } from 'react-native';
+import { AppState, AppStateStatus, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { RootSiblingParent } from 'react-native-root-siblings';
@@ -166,6 +166,8 @@ const Content = () => {
     if (lastLoggedPathnameRef.current === pathname) return;
 
     lastLoggedPathnameRef.current = pathname;
+    // 버스 탭은 셔틀버스와 시내버스를 구분해 Bus에서 남긴다.
+    if (pathname === '/bus') return;
     logScreenView(getAnalytics(), {
       screen_name: pathname,
       screen_class: pathname
@@ -291,6 +293,8 @@ const Content = () => {
       <StatusBar style="auto" />
       <Stack screenOptions={{
         headerShown: false,
+        // iOS 배포 빌드에서는 상태바 색을 StatusBar가 아닌 각 화면이 정하고, 지정하지 않으면 시스템 테마를 따른다.
+        statusBarStyle: Platform.OS === 'ios' ? (theme === 'dark' ? 'light' : 'dark') : undefined,
         contentStyle: {
           backgroundColor: colors[theme][pathname === '/' || pathname === '/campus-select' || pathname === '/features' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container']
         }
@@ -300,6 +304,7 @@ const Content = () => {
           <Stack.Screen name="announcement/bookmark" />
           <Stack.Screen name="announcement/details" />
           <Stack.Screen name="announcement/search" />
+          <Stack.Screen name="bus/timetable/index" />
           <Stack.Screen name="calendar/index" />
           <Stack.Screen name="calendar/search" />
           <Stack.Screen name="campus-map/index" />
@@ -318,6 +323,7 @@ const Content = () => {
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
           <Stack.Screen name="schedule-alarm/index" />
           <Stack.Screen name="tray-stacking/index" />
+          <Stack.Screen name="tray-stacking/all-ranking" />
           <Stack.Screen name="tray-stacking/ranking" />
           <Stack.Screen name="univ-club/index" />
           <Stack.Screen name="univ-club/details" />

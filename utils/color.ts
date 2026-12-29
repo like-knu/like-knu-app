@@ -9,6 +9,10 @@ export const hexToRgba = (hex: string, alpha: number) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
+/** 버스 번호 배지의 배경색. 글자가 잘 읽히도록 노선 색을 옅게 만든다. */
+export const getBusBadgeColor = (busColor: string, theme: 'light' | 'dark') =>
+  hexToRgba(`#${busColor}`, theme === 'dark' ? 0.4 : 0.32);
+
 export const findCampusColor = (name: string) => {
   const campus = Object.entries(campusName)
     .find(([key, value]) => value.name === name);

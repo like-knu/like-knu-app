@@ -12,7 +12,12 @@ import {
   stopChatAnswer,
   useChatStatus
 } from '@/api/chat';
-import { getLastConversationId, saveLastConversationId } from '@/utils/chatStorage';
+import {
+  getLastConversationId,
+  getUnconfirmedAfter,
+  saveLastConversationId,
+  saveUnconfirmedAfter
+} from '@/utils/chatStorage';
 import { useDeviceId } from '@/utils/device';
 import { isAxiosError } from 'axios';
 import { useEffect, useRef, useState } from 'react';
@@ -72,6 +77,7 @@ export const useChat = () => {
   const changeConversation = (conversationId: string | null) => {
     conversationIdRef.current = conversationId;
     saveLastConversationId(conversationId);
+    saveUnconfirmedAfter(null);
   };
 
   const updateAnswer = (update: (answer: ChatMessage) => ChatMessage) =>
@@ -130,8 +136,13 @@ export const useChat = () => {
     const load = async () => {
       setLoadState('loading');
       try {
-        const [{ inProgress, latestAnswer }, savedId] = await Promise.all([getChatStatus(), getLastConversationId()]);
-        const conversationId = inProgress?.conversationId ?? savedId;
+        const [{ inProgress, latestAnswer }, savedId, unconfirmedAfter] = await Promise.all([
+          getChatStatus(), getLastConversationId(), getUnconfirmedAfter()
+        ]);
+        // 새 대화의 ID를 받기 전에 떠났으면 그 뒤에 생긴 답변으로 대화를 찾는다.
+        const unconfirmedId = unconfirmedAfter !== null && latestAnswer && latestAnswer.messageId > unconfirmedAfter
+          ? latestAnswer.conversationId : null;
+        const conversationId = inProgress?.conversationId ?? savedId ?? unconfirmedId;
         if (signal.aborted) return;
         latestAnswerIdRef.current = latestAnswer?.messageId ?? 0;
         if (!conversationId) {
@@ -191,12 +202,13 @@ export const useChat = () => {
     }
   };
 
-  const ask = async (content: string): Promise<AskResult> => {
+  const ask = async (content: string, announcementId?: string): Promise<AskResult> => {
     if (!deviceId || isAnsweringRef.current) return { accepted: false, message: '잠시 후 다시 질문해 주세요.' };
     const { signal } = sessionRef.current;
     const localKey = `local-${localKeyRef.current++}`;
     let conversationId: string | null | undefined = null;
     changeAnswering(true);
+    if (!conversationIdRef.current) saveUnconfirmedAfter(latestAnswerIdRef.current);
     setMessages([
       ...messages,
       { key: `${localKey}-question`, role: 'USER', status: 'COMPLETED', content, sources: [], feedback: null },
@@ -211,6 +223,7 @@ export const useChat = () => {
         deviceId,
         conversationId: conversationIdRef.current,
         content,
+        announcementId,
         signal,
         onEvent: (event) => {
           if (signal.aborted) return;

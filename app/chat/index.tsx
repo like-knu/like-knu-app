@@ -7,6 +7,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import colors, { campusColors } from '@/constants/colors';
 import { contentWidth } from '@/constants/layout';
 import { acceptChatConsent, getChatConsent } from '@/utils/chatStorage';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +17,13 @@ const ChatPage = () => {
   const palette = colors[theme];
   const { campus } = useCampus();
   const { top, left, right } = useSafeAreaInsets();
+  /** 다른 화면에서 넘어온 검색어나 공지. at은 같은 내용으로 다시 들어온 것을 구분한다. */
+  const { question, announcementId, announcementTitle, at } = useLocalSearchParams<{
+    question?: string;
+    announcementId?: string;
+    announcementTitle?: string;
+    at?: string;
+  }>();
   // 저장된 값을 읽기 전에는 null
   const [hasConsent, setHasConsent] = useState<boolean | null>(null);
 
@@ -35,7 +43,16 @@ const ChatPage = () => {
       }]}
     >
       <KeyboardAvoidingView style={[styles.flex, contentWidth]} behavior="padding">
-        {hasConsent && campus ? <ChatRoom campus={campus} accentColor={campusColors[campus]} /> : (
+        {hasConsent && campus ? (
+          <ChatRoom
+            campus={campus}
+            accentColor={campusColors[campus]}
+            question={question}
+            announcementId={announcementId}
+            announcementTitle={announcementTitle}
+            entryKey={at}
+          />
+        ) : (
           <>
             <BackHeader title={<ChatTitle />} />
             {hasConsent === false && campus && (

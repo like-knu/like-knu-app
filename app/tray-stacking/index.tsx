@@ -153,7 +153,7 @@ const TrayStackingPage = () => {
             )}
             {best.floors > 0 && !isNewBest && (
               <FontText fontWeight="600" style={[styles.panelText, { color: palette.gray100 }]}>
-                {`내 최고 기록 ${best.floors}층`}
+                {`내 역대 최고 기록 ${best.floors}층`}
               </FontText>
             )}
             <Pressable

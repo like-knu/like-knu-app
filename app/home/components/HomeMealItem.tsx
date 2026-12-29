@@ -1,70 +1,53 @@
+import HomeCardTitle from '@/app/home/components/HomeCardTitle';
+import MenusItem from '@/app/meal/components/MenusItem';
+import OperatingTimeItem from '@/app/meal/components/OperatingTimeItem';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { HomeMealProps } from '@/types/homeType';
-import { useRouter } from 'expo-router';
+import { isClosedNotice } from '@/utils/meal';
 import React from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+export const isMealClosed = (meal: HomeMealProps) =>
+  isClosedNotice(meal.menus) || (meal.operatingTime === null && !meal.menus);
 
 const HomeMealItem = ({ meal }: { meal: HomeMealProps }) => {
   const { theme } = useTheme();
-  const router = useRouter();
-
-  const maxWordsToShow = 7;
-  const words = meal.menus ? meal.menus.split(' ') : [];
-  const displayedMenus = words.length > maxWordsToShow
-    ? [...words.slice(0, maxWordsToShow), '...']
-    : words;
+  const isClosed = isMealClosed(meal);
 
   return (
-    <Pressable
-      style={{ height: 176 }}
-      key={meal.cafeteriaId}
-      onPress={() => router.navigate({ pathname: '/meal', params: { cafeteriaName: meal.cafeteriaName } })}
-    >
-      <View style={styles.titleContainer}>
-        <FontText fontWeight="700" style={styles.title}>{meal.cafeteriaName}</FontText>
-        <FontText fontWeight="700" style={[styles.subtitle, { color: colors[theme].gray200 }]}>
-          {meal.mealType}
+    <View>
+      <HomeCardTitle title={meal.cafeteriaName} />
+      {isClosed ? (
+        <FontText style={[styles.closed, { color: colors[theme].gray100 }]}>
+          {`${meal.mealType}은 운영하지 않아요`}
         </FontText>
-      </View>
-      {displayedMenus.length > 0 ? (
-        <FlatList
-          scrollEnabled={false}
-          data={displayedMenus}
-          renderItem={({ item }) =>
-            <FontText fontWeight="500" style={styles.menus} numberOfLines={1}>{item}</FontText>
-          }
-          keyExtractor={(item) => item}
-        />
-      ) : <FontText style={[styles.emptyMessage, { color: colors[theme].gray100 }]} numberOfLines={1}>
-        등록된 메뉴가 없어요
-      </FontText>}
-    </Pressable>
+      ) : (
+        <>
+          <View style={styles.statusRow}>
+            <FontText fontWeight="600" style={styles.mealType}>{meal.mealType}</FontText>
+            {meal.operatingTime && <OperatingTimeItem operatingTime={meal.operatingTime} isToday />}
+          </View>
+          <MenusItem menus={meal.menus} />
+        </>
+      )}
+    </View>
   );
 };
 
 export default HomeMealItem;
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  statusRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 10
   },
-  title: {
-    fontSize: 18
+  mealType: {
+    fontSize: 14
   },
-  subtitle: {
-    fontSize: 12,
-    marginRight: 4
-  },
-  menus: {
-    fontSize: 12,
-    lineHeight: 18
-  },
-  emptyMessage: {
-    fontSize: 12
+  closed: {
+    fontSize: 14
   }
 });

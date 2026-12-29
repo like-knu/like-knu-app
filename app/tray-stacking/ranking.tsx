@@ -1,20 +1,17 @@
-import { reportTrayNickname, TrayCampusScore, TrayLeaderboard, TrayRanker, useTrayLeaderboard } from '@/api/trayStacking';
+import { TrayCampusScore, TrayLeaderboard, useTrayLeaderboard } from '@/api/trayStacking';
 import CampusBadge from '@/app/lounge/components/CampusBadge';
 import NicknameModal from '@/app/tray-stacking/components/NicknameModal';
-import BronzeMedalEmoji from '@/assets/emojis/medal-bronze.svg';
-import GoldMedalEmoji from '@/assets/emojis/medal-gold.svg';
-import SilverMedalEmoji from '@/assets/emojis/medal-silver.svg';
+import RankerRow from '@/app/tray-stacking/components/RankerRow';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import { campusName } from '@/constants/campus';
 import colors, { campusColors } from '@/constants/colors';
-import { useDeviceId } from '@/utils/device';
-import { extractErrorMessage } from '@/utils/error';
 import { showToast } from '@/utils/toast';
+import { useRouter } from 'expo-router';
 import React, { ReactNode, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** 'YYYY-MM-DD'를 시간대와 상관없이 'M월 D일'로 바꾼다. */
@@ -63,97 +60,48 @@ const CampusRow = ({ campus, score, playerCount, neededPlayers, maxScore }: Tray
   );
 };
 
-/** 내 앞뒤 순위까지 많이 내리지 않도록 처음에는 여기까지만 보여준다. */
-const COLLAPSED_COUNT = 10;
+/** 내 앞뒤 순위까지 많이 내리지 않도록 여기까지만 보여준다. 나머지는 전체 순위 화면에서 본다. */
+const LEADER_COUNT = 10;
 const NEARBY_RANGE = 2;
 
-const MEDALS = [GoldMedalEmoji, SilverMedalEmoji, BronzeMedalEmoji];
-
-const RankerRow = ({ rank, nickname, campus, score, isMine }: TrayRanker) => {
-  const { theme } = useTheme();
-  const palette = colors[theme];
-  const { deviceId } = useDeviceId();
-  const Medal = MEDALS[rank - 1];
-  const displayName = isMine ? `${nickname} (나)` : nickname;
-
-  const report = async () => {
-    if (!deviceId) return;
-    try {
-      await reportTrayNickname(deviceId, nickname);
-      showToast('신고가 접수되었어요', theme);
-    } catch (error) {
-      Alert.alert('신고하지 못했어요', extractErrorMessage(error, '잠시 후 다시 시도해 주세요.'));
-    }
-  };
-
-  const confirmReport = () => {
-    Alert.alert('닉네임 신고', `'${nickname}' 닉네임을 신고할까요?`, [
-      { text: '취소', style: 'cancel' },
-      { text: '신고', style: 'destructive', onPress: report }
-    ]);
-  };
-
-  return (
-    <Pressable
-      onLongPress={isMine ? undefined : confirmReport}
-      accessibilityLabel={`${rank}위, ${displayName}, ${campusName[campus].name}, ${score}층`}
-      accessibilityHint={isMine ? undefined : '길게 누르면 닉네임을 신고할 수 있어요'}
-      style={({ pressed }) => [
-        styles.rankerRow,
-        (isMine || pressed) && { backgroundColor: palette.background }
-      ]}
-    >
-      <View style={styles.rank}>
-        {Medal
-          ? <Medal width={24} height={24} />
-          : <FontText fontWeight="700" style={[styles.rankText, { color: palette.gray100 }]}>{rank}</FontText>}
-      </View>
-      <FontText fontWeight={isMine ? '700' : '500'} style={styles.nickname} numberOfLines={1}>
-        {displayName}
-      </FontText>
-      <CampusBadge campus={campus} />
-      <FontText fontWeight="600" style={styles.score}>{`${score}층`}</FontText>
-    </Pressable>
-  );
+/** 상위권 아래에 따로 보여줄 내 앞뒤 순위. 서버는 내가 20위 밖일 때만 nearby를 주므로 그 안쪽은 top에서 찾는다. */
+const findNeighbors = ({ top, nearby }: Pick<TrayLeaderboard, 'top' | 'nearby'>) => {
+  const myIndex = top.findIndex((ranker) => ranker.isMine);
+  if (myIndex !== -1) {
+    return top.slice(Math.max(LEADER_COUNT, myIndex - NEARBY_RANGE), myIndex + NEARBY_RANGE + 1);
+  }
+  // 21, 22위면 바로 앞 순위가 top에 들어 있다.
+  const missingCount = NEARBY_RANGE - nearby.findIndex((ranker) => ranker.isMine);
+  return nearby.length > 0 && missingCount > 0 ? [...top.slice(-missingCount), ...nearby] : nearby;
 };
 
-const RankerList = ({ top, nearby }: Pick<TrayLeaderboard, 'top' | 'nearby'>) => {
+const RankerList = ({ top, nearby, playerCount }: Pick<TrayLeaderboard, 'top' | 'nearby' | 'playerCount'>) => {
   const { theme } = useTheme();
   const palette = colors[theme];
-  const [isExpanded, setIsExpanded] = useState(false);
+  const router = useRouter();
 
-  const myIndex = top.findIndex((ranker) => ranker.isMine);
-  const isMineInTop = myIndex !== -1;
-  const leaders = isExpanded ? top : top.slice(0, COLLAPSED_COUNT);
-  // 서버는 내가 20위 밖일 때만 앞뒤 순위를 주므로, 접혀서 가려진 내 순위는 top에서 찾는다.
-  const neighbors = isMineInTop && !isExpanded
-    ? top.slice(Math.max(COLLAPSED_COUNT, myIndex - NEARBY_RANGE), myIndex + NEARBY_RANGE + 1)
-    : nearby;
-  const hasHidden = leaders.length + (isMineInTop ? neighbors.length : 0) < top.length;
-  // 순위가 끊긴 자리에 펼치는 버튼을 둔다. 내 앞뒤 순위가 10위에서 바로 이어지면 그 아래에 둔다.
-  const isGapHidden = hasHidden && !(isMineInTop && neighbors.length > 0 && myIndex - NEARBY_RANGE <= COLLAPSED_COUNT);
+  const leaders = top.slice(0, LEADER_COUNT);
+  const neighbors = findNeighbors({ top, nearby });
+  const hasHidden = leaders.length + neighbors.length < playerCount;
+  // 순위가 끊긴 자리에 버튼을 둔다. 내 앞뒤 순위가 10위에서 바로 이어지면 그 아래에 둔다.
+  const isConnected = neighbors.length > 0 && neighbors[0] === top[LEADER_COUNT];
 
-  const toggleButton = (
+  const allRankingButton = hasHidden && (
     <Pressable
-      onPress={() => setIsExpanded(!isExpanded)}
+      onPress={() => router.navigate('/tray-stacking/all-ranking')}
       accessibilityRole="button"
-      style={[styles.expandButton, { backgroundColor: palette.background }]}
+      style={[styles.allButton, { backgroundColor: palette.background }]}
     >
-      <FontText fontWeight="600" style={[styles.expandText, { color: palette.gray100 }]}>
-        {isExpanded ? '접기' : '20위까지 보기'}
-      </FontText>
+      <FontText fontWeight="600" style={[styles.allText, { color: palette.gray100 }]}>전체 순위 보기</FontText>
     </Pressable>
   );
 
   return (
     <View>
-      {leaders.map((ranker, index) => <RankerRow key={index} {...ranker} />)}
-      {isGapHidden && toggleButton}
-      {!isMineInTop && !isGapHidden && neighbors.length > 0 && (
-        <FontText style={[styles.ellipsis, { color: palette.gray200 }]}>···</FontText>
-      )}
-      {neighbors.map((ranker, index) => <RankerRow key={`neighbor-${index}`} {...ranker} />)}
-      {(isExpanded || (hasHidden && !isGapHidden)) && toggleButton}
+      {leaders.map((ranker) => <RankerRow key={ranker.nickname} {...ranker} />)}
+      {!isConnected && allRankingButton}
+      {neighbors.map((ranker) => <RankerRow key={ranker.nickname} {...ranker} />)}
+      {isConnected && allRankingButton}
       <FontText style={[styles.caption, styles.reportGuide, { color: palette.gray200 }]}>
         부적절한 닉네임은 길게 눌러 신고할 수 있어요
       </FontText>
@@ -208,7 +156,7 @@ const Leaderboard = ({ data }: { data: TrayLeaderboard }) => {
       <Card
         title="캠퍼스 순위"
         description={comparedPlayers > 0
-          ? `캠퍼스별 상위 ${comparedPlayers}명의 평균 기록`
+          ? `캠퍼스별 상위 ${comparedPlayers}명의 평균 층수`
           : '참가자가 3명 이상인 캠퍼스만 순위에 올라요'}
       >
         {campuses.map((campus) => (
@@ -216,7 +164,7 @@ const Leaderboard = ({ data }: { data: TrayLeaderboard }) => {
         ))}
       </Card>
 
-      <Card title="이번 주 내 기록">
+      <Card title="내 이번 주 기록">
         {me ? (
           <View style={styles.myScore} accessible>
             <FontText fontWeight="700" style={styles.myRank}>{`${me.rank}위`}</FontText>
@@ -238,12 +186,12 @@ const Leaderboard = ({ data }: { data: TrayLeaderboard }) => {
 
       <Card
         title="개인 순위"
-        description={data.playerCount > 0 ? `${data.playerCount}명 참가 · 층수가 같으면 딱 맞춘 횟수순` : undefined}
+        description={data.playerCount > 0 ? `${data.playerCount}명 참가 · 동점이면 딱 맞춘 횟수가 많은 순` : undefined}
       >
         {top.length === 0 ? (
           <FontText style={[styles.body, { color: palette.gray100 }]}>이번 주 첫 기록을 남겨보세요</FontText>
         ) : (
-          <RankerList top={top} nearby={nearby} />
+          <RankerList top={top} nearby={nearby} playerCount={data.playerCount} />
         )}
       </Card>
 
@@ -385,45 +333,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 10
   },
-  rankerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 42,
-    marginHorizontal: -8,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    gap: 8
-  },
-  rank: {
-    minWidth: 26,
-    alignItems: 'center'
-  },
-  rankText: {
-    fontSize: 15
-  },
-  nickname: {
-    flex: 1,
-    fontSize: 15
-  },
-  score: {
-    minWidth: 48,
-    fontSize: 15,
-    textAlign: 'right'
-  },
-  expandButton: {
+  allButton: {
     height: 40,
     marginVertical: 6,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  expandText: {
+  allText: {
     fontSize: 14
-  },
-  ellipsis: {
-    fontSize: 16,
-    textAlign: 'center',
-    paddingVertical: 2
   },
   empty: {
     alignItems: 'center',
