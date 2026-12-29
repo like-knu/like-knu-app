@@ -35,7 +35,7 @@ const AskAnnouncementButton = ({ id, title }: AskAnnouncementButtonProps) => {
       }]}
     >
       <ChatbotIcon width={20} height={20} />
-      <FontText fontWeight="600" style={styles.text}>이 공지 물어보기</FontText>
+      <FontText fontWeight="600" style={styles.text}>이 공지에 대해 물어보기</FontText>
     </Pressable>
   );
 };

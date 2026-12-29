@@ -32,7 +32,7 @@ const AskChatButton = ({ question, from, hasResults = false, backgroundColor }: 
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityHint="검색어를 챗봇 입력창에 채워요"
+      accessibilityHint="검색어가 입력된 챗봇을 열어요"
       style={({ pressed }) => [
         styles.container,
         { backgroundColor: backgroundColor ?? palette.background, opacity: pressed ? 0.7 : 1 }
