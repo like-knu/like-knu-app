@@ -12,6 +12,7 @@ import GuitarIcon from '@/assets/icons/guitar.svg';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
+import { BusType } from '@/constants/bus';
 import { campusName } from '@/constants/campus';
 import colors from '@/constants/colors';
 import { showToast } from '@/utils/toast';
@@ -60,7 +61,7 @@ const SourceList = ({ sources }: { sources: ChatSource[] }) => {
         router.dismissTo('/meal');
         break;
       case 'SHUTTLE':
-        router.dismissTo('/bus');
+        router.dismissTo({ pathname: '/bus', params: { type: BusType.SHUTTLE, at: String(Date.now()) } });
         break;
       case 'SCHEDULE':
         router.push('/calendar');

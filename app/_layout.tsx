@@ -300,6 +300,7 @@ const Content = () => {
           <Stack.Screen name="announcement/bookmark" />
           <Stack.Screen name="announcement/details" />
           <Stack.Screen name="announcement/search" />
+          <Stack.Screen name="bus/timetable/index" />
           <Stack.Screen name="calendar/index" />
           <Stack.Screen name="calendar/search" />
           <Stack.Screen name="campus-map/index" />

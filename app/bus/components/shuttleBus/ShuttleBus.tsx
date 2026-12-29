@@ -6,6 +6,7 @@ import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
 import { getMinutesUntilDeparture } from '@/utils/date';
 import { useTabBarInset } from '@/utils/tabBar';
+import { useNow } from '@/utils/useNow';
 import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
@@ -15,8 +16,6 @@ import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics
 import { useIsFocused } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-native';
-
-const CLOCK_INTERVAL = 10_000;
 
 const ShuttleBus = () => {
   const { theme } = useTheme();
@@ -28,14 +27,7 @@ const ShuttleBus = () => {
   const bottomSheetRef = useRef<BottomSheetModal>(null);
 
   const isFocused = useIsFocused();
-  const [now, setNow] = useState<Date>(() => new Date());
-
-  useEffect(() => {
-    if (!isFocused) return;
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), CLOCK_INTERVAL);
-    return () => clearInterval(timer);
-  }, [isFocused]);
+  const now = useNow(isFocused);
 
   // 표시 중인 버스가 출발하면 다음 버스를 불러온다.
   const hasDeparted = data?.some((route) => (getMinutesUntilDeparture(route.nextDepartureTime, now) ?? 0) < 0) ?? false;

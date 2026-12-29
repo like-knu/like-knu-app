@@ -7,6 +7,14 @@ export interface HomeAnnouncementProps {
   announcementUrl: string;
 }
 
+export interface HomeBusProps {
+  routeId: string;
+  origin: string;
+  destination: string;
+  busNumber: string | null;
+  arrivalTime: string | null;
+}
+
 export interface HomeMealProps {
   cafeteriaId: string;
   cafeteriaName: string;

@@ -1,7 +1,8 @@
 import { useCampus } from '@/common/contexts/CampusContext';
 import { Campuses, campusName } from '@/constants/campus';
-import { HomeAnnouncementProps, HomeBannerProps, HomeCalendarProps, HomeMealProps } from '@/types/homeType';
+import { HomeAnnouncementProps, HomeBannerProps, HomeBusProps, HomeCalendarProps, HomeMealProps } from '@/types/homeType';
 import http, { extractBodyFromResponse, extractMessageFromResponse } from '@/utils/http';
+import { useFocusPolling } from '@/utils/useFocusPolling';
 import useSWR from 'swr';
 
 export const useHomeAnnouncements = () => {
@@ -14,6 +15,25 @@ export const useHomeAnnouncements = () => {
   };
 
   return useSWR(['/api/main/announcements', campus], ([uri, campus]) => getHomeAnnouncements(uri, campus));
+};
+
+const HOME_BUS_REFRESH_INTERVAL = 30_000;
+
+export const useHomeBuses = (isFocused: boolean) => {
+  const { campus } = useCampus();
+  const getHomeBuses = async (uri: string, campus: Campuses | null) => {
+    if (campus) {
+      const response = await http.getWithParams<HomeBusProps[]>(uri, { campus: campusName[campus].value });
+      return extractBodyFromResponse<HomeBusProps[]>(response) ?? [];
+    }
+  };
+
+  const result = useSWR(['/api/main/buses', campus], ([uri, campus]) => getHomeBuses(uri, campus), {
+    // 캠퍼스를 바꿨을 때 이전 캠퍼스의 버스가 보이지 않게 한다.
+    keepPreviousData: false
+  });
+  useFocusPolling(isFocused, result.mutate, HOME_BUS_REFRESH_INTERVAL);
+  return result;
 };
 
 export const useHomeMeal = () => {
