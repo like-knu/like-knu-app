@@ -26,16 +26,35 @@ export const useCityBuses = (routeType: RouteType, isFocused: boolean) => {
   return result;
 };
 
+/** 서버가 이전 버전이면 오지 않는 값 */
+const LEGACY_SHUTTLE_ROUTE = {
+  shuttleType: null,
+  operatingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
+  departureTimes: [],
+  operation: {
+    isOperating: true,
+    hasNextDeparture: true,
+    periodName: null,
+    startDate: null,
+    endDate: null,
+    nextStartDate: null
+  }
+};
+
 export const useShuttleRoutes = () => {
   const { campus } = useCampus();
   const getShuttleRoutes = async (uri: string, campus: Campuses | null) => {
     if (campus) {
       const response = await http.getWithParams<ShuttleRouteProps[]>(uri, { campus: campusName[campus].value });
-      return extractBodyFromResponse<ShuttleRouteProps[]>(response) ?? [];
+      return (extractBodyFromResponse<ShuttleRouteProps[]>(response) ?? [])
+        .map((route) => ({ ...LEGACY_SHUTTLE_ROUTE, ...route }));
     }
   };
 
-  return useSWR(['/api/buses/shuttle-bus/routes', campus], ([uri, campus]) => getShuttleRoutes(uri, campus));
+  return useSWR(['/api/buses/shuttle-bus/routes', campus], ([uri, campus]) => getShuttleRoutes(uri, campus), {
+    // 캠퍼스를 바꿨을 때 이전 캠퍼스의 노선이 보이지 않게 한다.
+    keepPreviousData: false
+  });
 };
 
 export const useShuttleBuses = (shuttleId: string) => {
@@ -44,7 +63,7 @@ export const useShuttleBuses = (shuttleId: string) => {
     return extractBodyFromResponse<ShuttleBusProps[]>(response) ?? [];
   };
 
-  return useSWR(`/api/buses/shuttle-bus/${shuttleId}`, getShuttleBuses);
+  return useSWR(`/api/buses/shuttle-bus/${shuttleId}`, getShuttleBuses, { keepPreviousData: false });
 };
 
 export const useCityBusRoutes = (isFocused: boolean) => {

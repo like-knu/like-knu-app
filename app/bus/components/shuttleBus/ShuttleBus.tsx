@@ -1,10 +1,12 @@
 import { useShuttleRoutes } from '@/api/bus';
-import BusRouteListItem from '@/app/bus/components/BusRouteListItem';
+import BusLoadError from '@/app/bus/components/BusLoadError';
 import ShuttleBusView from '@/app/bus/components/shuttleBus/ShuttleBusView';
+import ShuttleRouteItem from '@/app/bus/components/shuttleBus/ShuttleRouteItem';
+import ShuttleVacationNotice from '@/app/bus/components/shuttleBus/ShuttleVacationNotice';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
-import { getMinutesUntilDeparture } from '@/utils/date';
+import { ShuttleRouteProps } from '@/types/busTypes';
 import { useTabBarInset } from '@/utils/tabBar';
 import { useNow } from '@/utils/useNow';
 import {
@@ -14,37 +16,43 @@ import {
 } from '@gorhom/bottom-sheet';
 import { getAnalytics, logSelectContent } from '@react-native-firebase/analytics';
 import { useIsFocused } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, RefreshControl, SectionList, StyleSheet } from 'react-native';
+
+const getSections = (routes: ShuttleRouteProps[]) => [
+  { title: '순환버스', data: routes.filter(({ shuttleType }) => shuttleType === 'CIRCULAR_BUS') },
+  { title: '등교버스', data: routes.filter(({ shuttleType }) => shuttleType === 'SCHOOL_BUS') },
+  { title: '시간표', data: routes.filter(({ shuttleType }) => !shuttleType) }
+].filter(({ data }) => data.length > 0);
 
 const ShuttleBus = () => {
   const { theme } = useTheme();
   const tabBarInset = useTabBarInset();
-  const { data, isLoading, mutate } = useShuttleRoutes();
-  const [shuttleId, setShuttleId] = useState<string>('');
-  const [note, setNote] = useState<string | null>(null);
+  const { data, error, isValidating, mutate } = useShuttleRoutes();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [selectedRoute, setSelectedRoute] = useState<ShuttleRouteProps | null>(null);
   const snapPoints = useMemo(() => ['80%'], []);
   const bottomSheetRef = useRef<BottomSheetModal>(null);
 
   const isFocused = useIsFocused();
   const now = useNow(isFocused);
 
-  // 표시 중인 버스가 출발하면 다음 버스를 불러온다.
-  const hasDeparted = data?.some((route) => (getMinutesUntilDeparture(route.nextDepartureTime, now) ?? 0) < 0) ?? false;
-  useEffect(() => {
-    if (isFocused && hasDeparted) {
-      mutate();
-    }
-  }, [isFocused, hasDeparted, mutate]);
+  const isVacation = !!data?.length && data.every(({ operation }) => !operation.isOperating);
+  const sections = useMemo(() => getSections(data ?? []), [data]);
 
-  const handleOnPress = (shuttleId: string, note: string | null) => {
+  const refresh = async () => {
+    setIsRefreshing(true);
+    await Promise.allSettled([mutate()]);
+    setIsRefreshing(false);
+  };
+
+  const handleOnPress = (route: ShuttleRouteProps) => {
     logSelectContent(getAnalytics(), {
       content_type: 'select_shuttle',
-      item_id: `${shuttleId}`
+      item_id: `${route.shuttleId}`
     });
 
-    setShuttleId(shuttleId);
-    setNote(note);
+    setSelectedRoute(route);
     bottomSheetRef.current?.present();
   };
 
@@ -57,34 +65,44 @@ const ShuttleBus = () => {
     />
   ), []);
 
+  const renderHeader = () => {
+    if (!data?.length) return undefined;
+    if (isVacation) return <ShuttleVacationNotice routes={data} />;
+    return (
+      <FontText style={[styles.notice, { color: colors[theme].gray100 }]}>
+        공휴일과 개교기념일에는 운행하지 않아요.
+      </FontText>
+    );
+  };
+
+  const renderEmpty = () => {
+    if (data !== undefined) return undefined;
+    if (error && !isValidating) return <BusLoadError onRetry={refresh} />;
+    // 당겨서 새로고침할 때는 위쪽에 이미 로딩 표시가 있다.
+    return isRefreshing ? undefined : <ActivityIndicator style={{ paddingVertical: 40 }} />;
+  };
+
   return (
     <>
-      <FlatList
-        contentContainerStyle={[styles.container, { paddingBottom: tabBarInset }]}
-        data={data}
+      <SectionList
+        contentContainerStyle={{ paddingBottom: tabBarInset }}
+        sections={sections}
         extraData={now}
-        renderItem={({ item }) =>
-          <BusRouteListItem
-            origin={item.origin}
-            destination={item.destination}
-            time={item.nextDepartureTime}
-            minutesLeft={getMinutesUntilDeparture(item.nextDepartureTime, now)}
-            onPress={() => handleOnPress(item.shuttleId, item.note)}
-          />}
-        keyExtractor={item => item.shuttleId}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <FontText style={[styles.notice, { color: colors[theme].gray100 }]}>
-            학기 중 시간표예요. 방학과 공휴일에는 운행하지 않을 수 있으니 학교 공지를 확인해 주세요.
+        renderSectionHeader={({ section }) => (
+          <FontText fontWeight="600" style={[styles.sectionTitle, { color: colors[theme].gray100 }]}>
+            {section.title}
           </FontText>
-        }
-        ListEmptyComponent={data === undefined ? <ActivityIndicator style={{ paddingVertical: 40 }} /> : undefined}
+        )}
+        renderItem={({ item }) => (
+          <ShuttleRouteItem route={item} now={now} isVacation={isVacation} onPress={() => handleOnPress(item)} />
+        )}
+        keyExtractor={item => item.shuttleId}
+        stickySectionHeadersEnabled={false}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={renderHeader()}
+        ListEmptyComponent={renderEmpty()}
         refreshControl={
-          <RefreshControl
-            tintColor={colors[theme].gray100}
-            refreshing={isLoading}
-            onRefresh={() => { mutate(); }}
-          />
+          <RefreshControl tintColor={colors[theme].gray100} refreshing={isRefreshing} onRefresh={refresh} />
         }
       />
       <BottomSheetModal
@@ -94,7 +112,7 @@ const ShuttleBus = () => {
         handleIndicatorStyle={{ backgroundColor: colors[theme].gray200 }}
         backdropComponent={renderBackdrop}
       >
-        <ShuttleBusView shuttleId={shuttleId} note={note} />
+        {selectedRoute && <ShuttleBusView route={selectedRoute} now={now} />}
       </BottomSheetModal>
     </>
   );
@@ -103,12 +121,16 @@ const ShuttleBus = () => {
 export default ShuttleBus;
 
 const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 20
-  },
   notice: {
     fontSize: 13,
     lineHeight: 19,
+    paddingHorizontal: 20,
     paddingTop: 12
+  },
+  sectionTitle: {
+    fontSize: 13,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 2
   }
 });
