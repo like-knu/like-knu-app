@@ -166,6 +166,8 @@ const Content = () => {
     if (lastLoggedPathnameRef.current === pathname) return;
 
     lastLoggedPathnameRef.current = pathname;
+    // 버스 탭은 셔틀버스와 시내버스를 구분해 Bus에서 남긴다.
+    if (pathname === '/bus') return;
     logScreenView(getAnalytics(), {
       screen_name: pathname,
       screen_class: pathname
