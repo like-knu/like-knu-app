@@ -43,8 +43,9 @@ secrets/
 *.aab
 *.apk
 
-ios/
-android/
+/ios/
+/android/
+modules/*/android/build/
 
 eas.json
 
