@@ -1,6 +1,7 @@
 import { ChatFeedback } from '@/api/chat';
 import ThreeDotsIcon from '@/assets/icons/three-dots.svg';
-import ChatComposer from '@/app/chat/components/ChatComposer';
+import AskedAnnouncement from '@/app/chat/components/AskedAnnouncement';
+import ChatComposer, { MAX_LENGTH } from '@/app/chat/components/ChatComposer';
 import ChatFeedbackModal from '@/app/chat/components/ChatFeedbackModal';
 import ChatIntro from '@/app/chat/components/ChatIntro';
 import ChatMessageItem from '@/app/chat/components/ChatMessageItem';
@@ -35,9 +36,18 @@ const FOLLOW_DISTANCE = 80;
 interface ChatRoomProps {
   campus: Campuses;
   accentColor: string;
+  /** 입력창에 채워 둘 질문 */
+  question?: string;
+  /** 이어서 물어볼 공지 */
+  announcementId?: string;
+  announcementTitle?: string;
+  /** 값이 바뀌면 같은 내용이어도 다시 반영한다. */
+  entryKey?: string;
 }
 
-const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
+const ChatRoom = ({
+  campus, accentColor, question, announcementId, announcementTitle, entryKey
+}: ChatRoomProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
   const { showActionSheetWithOptions } = useActionSheet();
@@ -45,10 +55,16 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
     messages, progress, isAnswering, isRemoving, canStop, loadState, status, ask, stop, rate, startNew, remove, reload
   } = useChat();
   const [draft, setDraft] = useState('');
+  const [announcement, setAnnouncement] = useState<{ id: string; title: string } | null>(null);
   /** 아쉬운 이유를 받고 있는 답변 */
   const [feedbackId, setFeedbackId] = useState<number | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const isFollowingRef = useRef(true);
+
+  useEffect(() => {
+    if (question) setDraft(question.slice(0, MAX_LENGTH));
+    setAnnouncement(announcementId ? { id: announcementId, title: announcementTitle ?? '' } : null);
+  }, [question, announcementId, announcementTitle, entryKey]);
 
   const isUnavailable = status?.available === false;
   const isExhausted = status?.remainingQuestions === 0;
@@ -66,7 +82,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
     isFollowingRef.current = true;
     // 다시 질문하기나 추천 질문을 눌렀을 때는 입력창에 쓰던 내용을 남긴다.
     if (isDraft) setDraft('');
-    const result = await ask(content);
+    const result = await ask(content, announcement?.id);
     if (!result.accepted) {
       // 답을 받지 못한 질문을 다시 쓰지 않도록 입력창에 돌려놓는다. 그동안 새로 쓴 내용이 있으면 그대로 둔다.
       setDraft((current) => current || content);
@@ -88,7 +104,10 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
         style: 'destructive',
         onPress: () => {
           remove()
-            .then(() => showToast('대화를 삭제했어요.', theme))
+            .then(() => {
+              setAnnouncement(null);
+              showToast('대화를 삭제했어요.', theme);
+            })
             .catch((error) => Alert.alert('안내', extractErrorMessage(error, '대화를 삭제하지 못했어요.')));
         }
       }
@@ -105,7 +124,10 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
         userInterfaceStyle: theme
       },
       (selectedIndex) => {
-        if (selectedIndex === 0) startNew();
+        if (selectedIndex === 0) {
+          startNew();
+          setAnnouncement(null);
+        }
         if (selectedIndex === 1) confirmRemove();
       }
     );
@@ -175,7 +197,7 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
         onContentSizeChange={followAnswer}
       >
         {messages.length === 0 ? (
-          <ChatIntro canAsk={canAsk} onSelect={submit} />
+          <ChatIntro canAsk={canAsk} isAboutAnnouncement={announcement !== null} onSelect={submit} />
         ) : messages.map((message, index) => {
           const question = messages[index - 1];
           const isLast = index === messages.length - 1;
@@ -207,10 +229,18 @@ const ChatRoom = ({ campus, accentColor }: ChatRoomProps) => {
         )}
       />
       <View style={styles.flex}>{renderContent()}</View>
+      {announcement && (
+        <AskedAnnouncement
+          title={announcement.title}
+          accentColor={accentColor}
+          onRemove={() => setAnnouncement(null)}
+        />
+      )}
       <ChatComposer
         accentColor={accentColor}
         draft={draft}
         onChangeDraft={setDraft}
+        placeholder={announcement ? '이 공지에서 궁금한 걸 물어보세요' : '궁금한 걸 물어보세요'}
         disabledReason={disabledReason}
         notice={`${typeof remaining === 'number' ? `오늘 ${remaining}번 남음 · ` : ''}중요한 내용은 공지 원문을 확인해 주세요`}
         isAnswering={isAnswering}

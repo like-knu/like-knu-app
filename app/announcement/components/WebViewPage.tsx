@@ -1,3 +1,4 @@
+import AskAnnouncementButton from '@/app/announcement/components/AskAnnouncementButton';
 import BookmarkItem from '@/app/announcement/components/BookmarkItem';
 import ShareIcon from '@/assets/icons/arrow-up-from-bracket.svg';
 import AnimatedPressable from '@/common/components/AnimatedPressable';
@@ -150,6 +151,7 @@ const WebViewPage = ({ id, url, title, announcementTitle, isBookmarked }: Announ
           </FontText>
         )
       }
+      {url && <AskAnnouncementButton id={id} title={announcementTitle} />}
     </PageLayout>
   );
 };

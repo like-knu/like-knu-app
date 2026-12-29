@@ -1,4 +1,5 @@
 import { useScheduleSearch } from '@/api/calendar';
+import AskChatButton from '@/common/components/AskChatButton';
 import PageLayout from '@/common/components/PageLayout';
 import SearchHeader from '@/common/components/SearchHeader';
 import TagButton from '@/common/components/TagButton';
@@ -145,6 +146,7 @@ const CalendarSearchPage = () => {
           <FontText fontWeight="500" style={[styles.emptyMessage, { color: palette.gray100 }]}>
             {`'${keyword}' 일정을 찾지 못했어요`}
           </FontText>
+          <AskChatButton question={keyword} from="calendar_search" />
         </View>
       );
     }
@@ -166,6 +168,7 @@ const CalendarSearchPage = () => {
             {past.map(event => renderItem(event, true))}
           </View>
         )}
+        <AskChatButton question={keyword} from="calendar_search" hasResults />
       </>
     );
   };

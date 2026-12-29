@@ -2,6 +2,7 @@ import { useWebsites } from '@/api/website';
 import SearchIcon from '@/assets/icons/search.svg';
 import StarIcon from '@/assets/icons/star.svg';
 import XCircleIcon from '@/assets/icons/x-circle.svg';
+import AskChatButton from '@/common/components/AskChatButton';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
 import { useCampus } from '@/common/contexts/CampusContext';
@@ -256,12 +257,19 @@ const WebsitesPage = () => {
                   renderWebsiteRow(item, index === filteredBySearch.length - 1)
                 )}
               </View>
+              <AskChatButton
+                question={query}
+                from="website_search"
+                hasResults
+                backgroundColor={palette.container}
+              />
             </View>
           ) : (
             <View style={styles.emptyContainer}>
               <FontText fontWeight="500" style={[styles.emptyText, { color: palette.gray100 }]}>
                 {`'${query.trim()}'에 해당하는 사이트가 없어요`}
               </FontText>
+              <AskChatButton question={query} from="website_search" backgroundColor={palette.container} />
             </View>
           )
         ) : (
@@ -470,11 +478,11 @@ const styles = StyleSheet.create({
   starButton: {
     padding: 4
   },
+  // 입력하는 동안 작은 화면에서도 챗봇 버튼이 키보드에 가리지 않게 위쪽에 둔다.
   emptyContainer: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60
+    paddingVertical: 60,
+    gap: 12
   },
   emptyText: {
     fontSize: 15

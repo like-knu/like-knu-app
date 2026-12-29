@@ -65,7 +65,12 @@ export const ALARM_FEATURES: Feature[] = [
   { name: '키워드 알림', Icon: BellEmoji, href: '/keyword' }
 ];
 
+export type SearchFrom = 'announcement_search' | 'calendar_search' | 'website_search';
+
+/** 기능을 누른 곳. 이용 기록에 남긴다. 검색은 결과가 있을 때 누른 것을 구분한다. */
+export type FeatureOpenFrom = 'home' | 'all' | 'announcement_details' | SearchFrom | `${SearchFrom}_results`;
+
 /** 홈에 둘 기능을 이용 기록으로 고를 수 있도록 어디에서 눌렀는지 함께 남긴다. */
-export const logFeatureOpen = (href: Href, from: 'home' | 'all') => {
+export const logFeatureOpen = (href: Href, from: FeatureOpenFrom) => {
   logEvent(getAnalytics(), 'feature_open', { feature: String(href), from });
 };
