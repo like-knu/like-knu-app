@@ -23,7 +23,7 @@ import { StatusBar } from 'expo-status-bar';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import * as Updates from 'expo-updates';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, AppStateStatus, View } from 'react-native';
+import { AppState, AppStateStatus, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import mobileAds from 'react-native-google-mobile-ads';
 import { RootSiblingParent } from 'react-native-root-siblings';
@@ -293,6 +293,8 @@ const Content = () => {
       <StatusBar style="auto" />
       <Stack screenOptions={{
         headerShown: false,
+        // iOS 배포 빌드에서는 상태바 색을 StatusBar가 아닌 각 화면이 정하고, 지정하지 않으면 시스템 테마를 따른다.
+        statusBarStyle: Platform.OS === 'ios' ? (theme === 'dark' ? 'light' : 'dark') : undefined,
         contentStyle: {
           backgroundColor: colors[theme][pathname === '/' || pathname === '/campus-select' || pathname === '/features' || pathname === '/websites' || pathname === '/lounge' ? 'background' : 'container']
         }
