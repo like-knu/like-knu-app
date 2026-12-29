@@ -33,7 +33,12 @@ const HomeAnnouncementItem = ({ announcement, now }: { announcement: HomeAnnounc
       })}
       style={({ pressed }) => [styles.item, pressed && { backgroundColor: palette.press }]}
     >
-      <FontText style={[styles.title, { color: isRead ? palette.gray100 : palette.contrast }]} numberOfLines={1}>
+      <FontText
+        fontWeight="500"
+        style={[styles.title, { color: isRead ? palette.gray100 : palette.contrast }]}
+        numberOfLines={2}
+        lineBreakStrategyIOS="hangul-word"
+      >
         {announcement.announcementTitle}
       </FontText>
       {date && (
@@ -84,20 +89,23 @@ const styles = StyleSheet.create({
     marginTop: 10
   },
   item: {
-    minHeight: 40,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    // 제목이 두 줄이어도 날짜를 첫 줄에 맞춘다.
+    alignItems: 'flex-start',
+    gap: 12,
     marginHorizontal: -8,
     paddingHorizontal: 8,
+    paddingVertical: 6,
     borderRadius: 8
   },
   title: {
     flex: 1,
-    fontSize: 14
+    fontSize: 14,
+    lineHeight: 19
   },
   date: {
-    fontSize: 12
+    fontSize: 12,
+    lineHeight: 19
   },
   empty: {
     fontSize: 13
