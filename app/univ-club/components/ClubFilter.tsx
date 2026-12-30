@@ -1,66 +1,70 @@
-import { useCampus } from '@/common/contexts/CampusContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
-import { clubCategoryName } from '@/constants/clubCategories';
-import colors, { campusColors } from '@/constants/colors';
-import { ClubTypes } from '@/types/univClubTypes';
-import { FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import colors, { clubCategoryColors } from '@/constants/colors';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
-export interface ClubFilterProps {
-  filter: ClubTypes | null;
-  setFilter: (filter: ClubTypes | null) => void;
+const CATEGORIES = Object.values(clubCategoryColors).map(({ name }) => name);
+
+interface ClubFilterProps {
+  /** 고른 분야. null이면 전체 */
+  category: string | null;
+  onChange: (category: string | null) => void;
 }
 
-const ClubFilter = ({ filter, setFilter }: ClubFilterProps) => {
+const ClubFilter = ({ category, onChange }: ClubFilterProps) => {
   const { theme } = useTheme();
-  const { campus } = useCampus();
-
-  const handlePressFilter = (item: ClubTypes) => {
-    filter === item ? setFilter(null) : setFilter(item)
-  };
+  const palette = colors[theme];
 
   return (
-    <View>
-      <FlatList
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.contentContainer}
-        data={Object.values(ClubTypes)} renderItem={({ item }) => {
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+    >
+      {[null, ...CATEGORIES].map((item) => {
+        const isSelected = item === category;
         return (
           <Pressable
-            style={{
-              gap: 4,
-              paddingVertical: 8,
-              paddingHorizontal: 16,
-              flexDirection: 'row',
-              alignItems: 'center',
-              shadowColor: Platform.OS === 'ios' ? colors[theme].shadow : colors[theme].elevation,
-              shadowOffset: { width: 0, height: 0 },
-              shadowRadius: 4,
-              shadowOpacity: 1,
-              elevation: 6,
-              borderRadius: 50,
-              backgroundColor: filter === item ? campusColors[campus!] : colors.light.gray200,
-              opacity: !filter ? 1 : filter === item ? 1 : 0.3
-            }}
-            onPress={() => handlePressFilter(item)}
+            key={item ?? 'all'}
+            onPress={() => onChange(item)}
+            hitSlop={{ top: 6, bottom: 6 }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
+            style={[styles.chip, { backgroundColor: isSelected ? palette.contrast : palette.gray300 }]}
           >
-            <FontText fontWeight="600"
-                      style={{ color: !filter ? colors.dark.contrast : filter === item ? colors.dark.contrast : colors.light.contrast }}>{clubCategoryName[item]}</FontText>
+            <FontText
+              fontWeight="600"
+              style={[styles.chipText, { color: isSelected ? palette.container : palette.gray100 }]}
+            >
+              {item ?? '전체'}
+            </FontText>
           </Pressable>
         );
-      }}
-        horizontal={true}
-      />
-    </View>
+      })}
+    </ScrollView>
   );
 };
 
 export default ClubFilter;
 
 const styles = StyleSheet.create({
-  contentContainer: {
+  // 목록에 밀려 높이가 줄면 글자가 잘린다.
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 0
+  },
+  content: {
     gap: 8,
     paddingHorizontal: 20,
-    paddingVertical: 10
+    paddingBottom: 10
+  },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20
+  },
+  chipText: {
+    fontSize: 14
   }
 });

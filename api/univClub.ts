@@ -1,21 +1,13 @@
-import { Club, ClubListProps } from '@/types/univClubTypes';
+import { ClubDetails, ClubSummary } from '@/types/univClubTypes';
 import univClubHttp from '@/utils/univClubHttp';
 import useSWR from 'swr';
 
-export const useClubs = () => {
-  const getClubs = async (uri: string) => {
-    const response = await univClubHttp.get<ClubListProps[]>(uri);
-    return response.data ?? [];
-  };
+const fetcher = async <T>(uri: string) => (await univClubHttp.get<T>(uri)).data;
 
-  return useSWR('/api/v1/clubs', getClubs);
-};
+export const useClubs = () => useSWR('/api/v1/clubs', fetcher<ClubSummary[]>);
 
-export const useClubDetails = (clubId: number) => {
-  const getClubDetails = async (uri: string) => {
-    const response = await univClubHttp.get<Club>(uri);
-    return response.data ?? {};
-  };
-
-  return useSWR(`/api/v1/clubs/${clubId}`, getClubDetails);
-};
+export const useClubDetails = (clubId?: string) =>
+  useSWR(clubId ? `/api/v1/clubs/${encodeURIComponent(clubId)}` : null, fetcher<ClubDetails>, {
+    // 다른 동아리의 정보가 잠깐 보이지 않게 한다.
+    keepPreviousData: false
+  });

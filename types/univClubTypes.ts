@@ -1,33 +1,18 @@
-export interface ClubListProps {
-  id: number;
-  name: string
-  campus: string;
-  category: string;
-  tag: string;
-}
-
-export interface Club {
+export interface ClubSummary {
   id: number;
   name: string;
   campus: string;
   category: string;
   tag: string;
-  contact?: string;
-  instagram?: string;
-  recruitmentPeriod?: string;
-  logoImageUrl?: string;
-  introduction: string;
-  introductionImageUrl?: string;
-  membershipMethod?: string;
-  recruitmentUrl?: string;
+  updatedAt: string;
 }
 
-export enum ClubTypes {
-  ACADEMIC = 'academic',
-  SPORTS = 'sports',
-  ART = 'art',
-  HOBBY = 'hobby',
-  RELIGION = 'religion',
-  VOLUNTEER = 'volunteer',
-  PERFORMANCE = 'performance'
+/** 서버는 회장단 번호와 모집 정보도 보내지만 오래된 내용이라 쓰지 않는다. */
+export interface ClubDetails extends ClubSummary {
+  introduction: string;
+  logoImageUrl?: string;
+  /** 계정 이름이거나 전체 주소 */
+  instagram?: string;
+  youtubeUrl?: string;
+  homepageUrl?: string;
 }

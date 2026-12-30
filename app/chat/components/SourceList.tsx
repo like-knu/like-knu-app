@@ -81,7 +81,7 @@ const SourceList = ({ sources }: { sources: ChatSource[] }) => {
         else router.push({ pathname: '/websites', params: { noticeId: source.id ?? '' } });
         break;
       case 'CLUB':
-        router.push({ pathname: '/univ-club', params: { clubId: source.id ?? '' } });
+        router.push({ pathname: '/univ-club/details', params: { clubId: source.id ?? '' } });
         break;
       case 'ANNOUNCEMENT':
         openAnnouncement(source);

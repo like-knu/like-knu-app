@@ -1,6 +1,5 @@
 import { Campuses, campusName } from '@/constants/campus';
-import { campusColors, clubCategoryColors } from '@/constants/colors';
-import { ClubCategories } from '@/constants/univClub';
+import colors, { campusColors, clubCategoryColors } from '@/constants/colors';
 
 export const hexToRgba = (hex: string, alpha: number) => {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -21,13 +20,8 @@ export const findCampusColor = (name: string) => {
   return campusColors[foundCampus];
 };
 
-export const findClubCategoryColor = (categoryName: string) => {
-  const foundCategoryColor = Object.entries(clubCategoryColors)
-    .find(([key, value]) => value.name === categoryName);
-  const foundCategory = Object.values(ClubCategories)
-    .find(value => value === foundCategoryColor![0])!;
-  return clubCategoryColors[foundCategory].color;
-};
+export const findClubCategoryColor = (categoryName: string) =>
+  Object.values(clubCategoryColors).find(({ name }) => name === categoryName)?.color ?? colors.light.gray100;
 
 /** #RRGGBB 색에 투명도(0~1)를 더한다. */
 export const withAlpha = (hexColor: string, alpha: number) => {
