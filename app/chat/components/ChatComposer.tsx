@@ -16,6 +16,8 @@ interface ChatComposerProps {
   placeholder: string;
   /** 질문할 수 없는 이유. 있으면 입력창에 대신 보여준다. */
   disabledReason: string | null;
+  /** 오늘 질문 횟수를 모두 썼으면 입력창 대신 안내를 보여준다. */
+  isExhausted: boolean;
   notice: string;
   isAnswering: boolean;
   canStop: boolean;
@@ -24,7 +26,8 @@ interface ChatComposerProps {
 }
 
 const ChatComposer = ({
-  accentColor, draft, onChangeDraft, placeholder, disabledReason, notice, isAnswering, canStop, onSubmit, onStop
+  accentColor, draft, onChangeDraft, placeholder, disabledReason, isExhausted, notice, isAnswering, canStop,
+  onSubmit, onStop
 }: ChatComposerProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
@@ -51,36 +54,43 @@ const ChatComposer = ({
         paddingBottom: isKeyboardOpen ? 10 : Math.max(bottom, 12)
       }]}
     >
-      <View style={styles.row}>
-        <View style={[styles.inputWrapper, { backgroundColor: palette.background }]}>
-          <TextInput
-            value={draft}
-            onChangeText={onChangeDraft}
-            editable={!disabledReason}
-            placeholder={disabledReason ?? placeholder}
-            placeholderTextColor={palette.gray200}
-            style={[styles.input, { color: palette.contrast }]}
-            multiline
-            maxLength={MAX_LENGTH}
-            keyboardAppearance={theme}
-            allowFontScaling={false}
-          />
-          {draft.length >= MAX_LENGTH - 50 && (
-            <FontText style={[styles.counter, { color: palette.gray200 }]}>{`${draft.length}/${MAX_LENGTH}`}</FontText>
-          )}
+      {isExhausted ? (
+        <View style={[styles.exhausted, { backgroundColor: palette.background }]}>
+          <FontText fontWeight="600" style={styles.exhaustedTitle}>오늘 질문 횟수를 모두 썼어요</FontText>
+          <FontText style={[styles.exhaustedText, { color: palette.gray100 }]}>내일 다시 물어볼 수 있어요</FontText>
         </View>
-        <Pressable
-          onPress={isAnswering ? onStop : onSubmit}
-          disabled={!canPress}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.button, {
-            backgroundColor: isAnswering ? palette.gray100 : canPress ? accentColor : palette.gray200,
-            opacity: !canPress ? 0.5 : pressed ? 0.85 : 1
-          }]}
-        >
-          <FontText fontWeight="700" style={styles.buttonText}>{isAnswering ? '중지' : '보내기'}</FontText>
-        </Pressable>
-      </View>
+      ) : (
+        <View style={styles.row}>
+          <View style={[styles.inputWrapper, { backgroundColor: palette.background }]}>
+            <TextInput
+              value={draft}
+              onChangeText={onChangeDraft}
+              editable={!disabledReason}
+              placeholder={disabledReason ?? placeholder}
+              placeholderTextColor={palette.gray200}
+              style={[styles.input, { color: palette.contrast }]}
+              multiline
+              maxLength={MAX_LENGTH}
+              keyboardAppearance={theme}
+              allowFontScaling={false}
+            />
+            {draft.length >= MAX_LENGTH - 50 && (
+              <FontText style={[styles.counter, { color: palette.gray200 }]}>{`${draft.length}/${MAX_LENGTH}`}</FontText>
+            )}
+          </View>
+          <Pressable
+            onPress={isAnswering ? onStop : onSubmit}
+            disabled={!canPress}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.button, {
+              backgroundColor: isAnswering ? palette.gray100 : canPress ? accentColor : palette.gray200,
+              opacity: !canPress ? 0.5 : pressed ? 0.85 : 1
+            }]}
+          >
+            <FontText fontWeight="700" style={styles.buttonText}>{isAnswering ? '중지' : '보내기'}</FontText>
+          </Pressable>
+        </View>
+      )}
       <FontText style={[styles.notice, { color: palette.gray200 }]}>{notice}</FontText>
     </View>
   );
@@ -134,6 +144,19 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#FFFFFF',
     fontSize: 14
+  },
+  exhausted: {
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    gap: 3
+  },
+  exhaustedTitle: {
+    fontSize: 15
+  },
+  exhaustedText: {
+    fontSize: 13
   },
   notice: {
     fontSize: 11.5,

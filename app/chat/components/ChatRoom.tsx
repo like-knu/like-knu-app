@@ -75,12 +75,12 @@ const ChatRoom = ({
   }, [question, announcementId, announcementTitle, announcementUrl, entryKey]);
 
   const isUnavailable = status?.available === false;
-  const isExhausted = status?.remainingQuestions === 0;
   const disabledReason = isUnavailable
     ? '지금은 챗봇을 사용할 수 없어요'
-    : isRemoving ? '대화를 삭제하고 있어요'
-    : isExhausted && !isAnswering ? '오늘 질문 횟수를 모두 썼어요. 내일 다시 질문해 주세요' : null;
-  const canAsk = loadState === 'ready' && !isAnswering && !disabledReason;
+    : isRemoving ? '대화를 삭제하고 있어요' : null;
+  // 마지막 답변을 받는 동안에는 중지할 수 있게 입력창을 남긴다.
+  const isExhausted = !disabledReason && !isAnswering && status?.remainingQuestions === 0;
+  const canAsk = loadState === 'ready' && !isAnswering && !disabledReason && !isExhausted;
 
   const submit = async (question: string, asked: AskedAnnouncement | null, isDraft = false) => {
     const content = question.trim();
@@ -250,7 +250,7 @@ const ChatRoom = ({
         )}
       />
       <View style={styles.flex}>{renderContent()}</View>
-      {announcement && (
+      {announcement && !isExhausted && (
         <AskedAnnouncementBar
           title={announcement.title}
           accentColor={accentColor}
@@ -263,7 +263,8 @@ const ChatRoom = ({
         onChangeDraft={setDraft}
         placeholder={announcement ? '이 공지에서 궁금한 걸 물어보세요' : '궁금한 걸 물어보세요'}
         disabledReason={disabledReason}
-        notice={`${typeof remaining === 'number' ? `오늘 ${remaining}번 남음 · ` : ''}중요한 내용은 공지 원문을 확인해 주세요`}
+        isExhausted={isExhausted}
+        notice={`${typeof remaining === 'number' && !isExhausted ? `오늘 ${remaining}번 남음 · ` : ''}중요한 내용은 공지 원문을 확인해 주세요`}
         isAnswering={isAnswering}
         canStop={canStop}
         onSubmit={() => submit(draft, announcement, true)}
