@@ -1,4 +1,5 @@
 import { Department, useDepartments, useMyDepartment } from '@/api/department';
+import DepartmentReportModal from '@/app/department/components/DepartmentReportModal';
 import CaretDownIcon from '@/assets/icons/caret-down.svg';
 import CheckIcon from '@/assets/icons/check.svg';
 import SearchIcon from '@/assets/icons/search.svg';
@@ -34,6 +35,7 @@ const DepartmentSelectPage = () => {
   const { data: myDepartment } = useMyDepartment();
   const { save, pending } = useSaveMyDepartment();
   const [query, setQuery] = useState('');
+  const [isReporting, setIsReporting] = useState(false);
   const campusCollege = campus ? CAMPUS_COLLEGES[campus as Campuses] : undefined;
   const [openColleges, setOpenColleges] = useState<string[]>(() =>
     [campusCollege, myDepartment?.department?.college].filter((college) => college !== undefined)
@@ -92,6 +94,21 @@ const DepartmentSelectPage = () => {
     );
   };
 
+  const openReport = () => {
+    Keyboard.dismiss();
+    setIsReporting(true);
+  };
+
+  const reportButton = campus && (
+    <Pressable
+      onPress={openReport}
+      accessibilityRole="button"
+      style={[styles.reportButton, { backgroundColor: palette.background }]}
+    >
+      <FontText fontWeight="600" style={styles.reportText}>목록에 없는 학과 알려주기</FontText>
+    </Pressable>
+  );
+
   const renderContent = () => {
     if (!departments) {
       return (
@@ -111,8 +128,9 @@ const DepartmentSelectPage = () => {
     }
     if (isSearching && searched.length === 0) {
       return (
-        <View style={styles.centered}>
+        <View style={styles.empty}>
           <FontText style={{ color: palette.gray100 }}>검색 결과가 없어요</FontText>
+          {reportButton}
         </View>
       );
     }
@@ -146,6 +164,10 @@ const DepartmentSelectPage = () => {
               </View>
             );
           })}
+        <View style={styles.footer}>
+          <FontText style={{ color: palette.gray100 }}>찾는 학과가 없나요?</FontText>
+          {reportButton}
+        </View>
       </ScrollView>
     );
   };
@@ -176,6 +198,13 @@ const DepartmentSelectPage = () => {
         </View>
       </View>
       {renderContent()}
+      {isReporting && campus && (
+        <DepartmentReportModal
+          campus={campus}
+          query={searched.length === 0 ? query.trim() : ''}
+          onClose={() => setIsReporting(false)}
+        />
+      )}
     </PageLayout>
   );
 };
@@ -206,6 +235,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12
+  },
+  // 버튼이 키보드에 가려지지 않게 위쪽에 둔다.
+  empty: {
+    alignItems: 'center',
+    paddingVertical: 60,
+    gap: 16
+  },
+  footer: {
+    alignItems: 'center',
+    paddingVertical: 28,
+    gap: 12
+  },
+  reportButton: {
+    paddingVertical: 11,
+    paddingHorizontal: 18,
+    borderRadius: 12
+  },
+  reportText: {
+    fontSize: 14
   },
   list: {
     flex: 1
