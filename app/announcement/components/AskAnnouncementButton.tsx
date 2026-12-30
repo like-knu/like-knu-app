@@ -9,10 +9,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 interface AskAnnouncementButtonProps {
   id: string;
   title?: string;
+  url: string;
 }
 
 /** 보고 있는 공지를 챗봇에게 물어보는 버튼. 공지 원문 위에 띄운다. */
-const AskAnnouncementButton = ({ id, title }: AskAnnouncementButtonProps) => {
+const AskAnnouncementButton = ({ id, title, url }: AskAnnouncementButtonProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
   const { bottom } = useSafeAreaInsets();
@@ -25,7 +26,7 @@ const AskAnnouncementButton = ({ id, title }: AskAnnouncementButtonProps) => {
     <Pressable
       onPress={() => openChat({
         from: 'announcement_details',
-        announcement: { id, title: title || '보고 있던 공지' }
+        announcement: { id, title: title || '보고 있던 공지', url }
       })}
       accessibilityRole="button"
       style={({ pressed }) => [styles.button, {

@@ -1,12 +1,13 @@
 import { ChatFeedback } from '@/api/chat';
 import AnswerText from '@/app/chat/components/AnswerText';
+import QuestionAnnouncement from '@/app/chat/components/QuestionAnnouncement';
 import SourceList from '@/app/chat/components/SourceList';
 import ThumbDownIcon from '@/assets/icons/thumb-down.svg';
 import ThumbUpIcon from '@/assets/icons/thumb-up.svg';
 import { useTheme } from '@/common/contexts/ThemeContext';
 import FontText from '@/common/text/FontText';
 import colors from '@/constants/colors';
-import { ChatMessage, FAILURE_MESSAGE } from '@/utils/useChat';
+import { ChatMessage, FAILURE_MESSAGE, getAskedAnnouncement } from '@/utils/useChat';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 interface ChatMessageItemProps {
@@ -31,9 +32,13 @@ const ChatMessageItem = ({ message, accentColor, progress, onRetry, onRate }: Ch
   const { role, status, content, sources, messageId, errorMessage } = message;
 
   if (role === 'USER') {
+    const announcement = getAskedAnnouncement(message);
     return (
-      <View style={[styles.question, { backgroundColor: accentColor }]}>
-        <FontText style={styles.questionText} selectable>{content}</FontText>
+      <View style={styles.question}>
+        {announcement && <QuestionAnnouncement announcement={announcement} />}
+        <View style={[styles.bubble, { backgroundColor: accentColor }]}>
+          <FontText style={styles.questionText} selectable>{content}</FontText>
+        </View>
       </View>
     );
   }
@@ -92,7 +97,11 @@ export default ChatMessageItem;
 const styles = StyleSheet.create({
   question: {
     alignSelf: 'flex-end',
+    alignItems: 'flex-end',
     maxWidth: '82%',
+    gap: 4
+  },
+  bubble: {
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 18,

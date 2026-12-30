@@ -151,7 +151,7 @@ const WebViewPage = ({ id, url, title, announcementTitle, isBookmarked }: Announ
           </FontText>
         )
       }
-      {url && <AskAnnouncementButton id={id} title={announcementTitle} />}
+      {url && <AskAnnouncementButton id={id} title={announcementTitle} url={url} />}
     </PageLayout>
   );
 };

@@ -1,6 +1,6 @@
 import { ChatFeedback } from '@/api/chat';
 import ThreeDotsIcon from '@/assets/icons/three-dots.svg';
-import AskedAnnouncement from '@/app/chat/components/AskedAnnouncement';
+import AskedAnnouncementBar from '@/app/chat/components/AskedAnnouncement';
 import ChatComposer, { MAX_LENGTH } from '@/app/chat/components/ChatComposer';
 import ChatFeedbackModal from '@/app/chat/components/ChatFeedbackModal';
 import ChatIntro from '@/app/chat/components/ChatIntro';
@@ -13,7 +13,7 @@ import { Campuses } from '@/constants/campus';
 import colors from '@/constants/colors';
 import { extractErrorMessage } from '@/utils/error';
 import { showToast } from '@/utils/toast';
-import { useChat } from '@/utils/useChat';
+import { AskedAnnouncement, ChatMessage, getAskedAnnouncement, useChat } from '@/utils/useChat';
 import { useActionSheet } from '@expo/react-native-action-sheet';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { useEffect, useRef, useState } from 'react';
@@ -41,12 +41,13 @@ interface ChatRoomProps {
   /** 이어서 물어볼 공지 */
   announcementId?: string;
   announcementTitle?: string;
+  announcementUrl?: string;
   /** 값이 바뀌면 같은 내용이어도 다시 반영한다. */
   entryKey?: string;
 }
 
 const ChatRoom = ({
-  campus, accentColor, question, announcementId, announcementTitle, entryKey
+  campus, accentColor, question, announcementId, announcementTitle, announcementUrl, entryKey
 }: ChatRoomProps) => {
   const { theme } = useTheme();
   const palette = colors[theme];
@@ -55,39 +56,59 @@ const ChatRoom = ({
     messages, progress, isAnswering, isRemoving, canStop, loadState, status, ask, stop, rate, startNew, remove, reload
   } = useChat();
   const [draft, setDraft] = useState('');
-  const [announcement, setAnnouncement] = useState<{ id: string; title: string } | null>(null);
+  const [announcement, setAnnouncement] = useState<AskedAnnouncement | null>(null);
   /** 아쉬운 이유를 받고 있는 답변 */
   const [feedbackId, setFeedbackId] = useState<number | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const isFollowingRef = useRef(true);
+  /** 질문을 보내는 동안 바뀐 입력 내용을 확인하는 데 쓴다. */
+  const draftRef = useRef(draft);
+
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
 
   useEffect(() => {
     if (question) setDraft(question.slice(0, MAX_LENGTH));
-    setAnnouncement(announcementId ? { id: announcementId, title: announcementTitle ?? '' } : null);
-  }, [question, announcementId, announcementTitle, entryKey]);
+    setAnnouncement(announcementId
+      ? { id: announcementId, title: announcementTitle ?? '', url: announcementUrl } : null);
+  }, [question, announcementId, announcementTitle, announcementUrl, entryKey]);
 
   const isUnavailable = status?.available === false;
-  const isExhausted = status?.remainingQuestions === 0;
   const disabledReason = isUnavailable
     ? '지금은 챗봇을 사용할 수 없어요'
-    : isRemoving ? '대화를 삭제하고 있어요'
-    : isExhausted && !isAnswering ? '오늘 질문 횟수를 모두 썼어요. 내일 다시 질문해 주세요' : null;
-  const canAsk = loadState === 'ready' && !isAnswering && !disabledReason;
+    : isRemoving ? '대화를 삭제하고 있어요' : null;
+  // 마지막 답변을 받는 동안에는 중지할 수 있게 입력창을 남긴다.
+  const isExhausted = !disabledReason && !isAnswering && status?.remainingQuestions === 0;
+  const canAsk = loadState === 'ready' && !isAnswering && !disabledReason && !isExhausted;
 
-  const submit = async (question: string, isDraft = false) => {
+  const submit = async (question: string, asked: AskedAnnouncement | null, isDraft = false) => {
     const content = question.trim();
     if (!content || !canAsk) return;
     logEvent(getAnalytics(), 'chat_ask');
     Keyboard.dismiss();
     isFollowingRef.current = true;
     // 다시 질문하기나 추천 질문을 눌렀을 때는 입력창에 쓰던 내용을 남긴다.
-    if (isDraft) setDraft('');
-    const result = await ask(content, announcement?.id);
+    if (isDraft) {
+      setDraft('');
+      // 입력창을 비운 것이 반영되기 전에 거절될 수 있어 여기서도 비운다.
+      draftRef.current = '';
+    }
+    const result = await ask(content, asked ?? undefined);
     if (!result.accepted) {
-      // 답을 받지 못한 질문을 다시 쓰지 않도록 입력창에 돌려놓는다. 그동안 새로 쓴 내용이 있으면 그대로 둔다.
-      setDraft((current) => current || content);
+      // 보내지 못한 질문을 다시 입력하지 않아도 되게 공지와 함께 입력창에 돌려놓는다. 그동안 새로 쓴 내용이 있으면 그대로 둔다.
+      if (!draftRef.current) {
+        setDraft(content);
+        setAnnouncement(asked);
+      }
       Alert.alert('안내', result.message);
     }
+  };
+
+  /** 입력창 위의 공지가 바뀌었어도 처음 물었던 공지로 다시 묻는다. */
+  const retry = (question: ChatMessage) => {
+    const asked = getAskedAnnouncement(question);
+    submit(question.content, asked?.id ? { id: asked.id, title: asked.title, url: asked.url ?? undefined } : null);
   };
 
   const handleStop = () => {
@@ -197,7 +218,7 @@ const ChatRoom = ({
         onContentSizeChange={followAnswer}
       >
         {messages.length === 0 ? (
-          <ChatIntro canAsk={canAsk} isAboutAnnouncement={announcement !== null} onSelect={submit} />
+          <ChatIntro canAsk={canAsk} isAboutAnnouncement={announcement !== null} onSelect={(selected) => submit(selected, announcement)} />
         ) : messages.map((message, index) => {
           const question = messages[index - 1];
           const isLast = index === messages.length - 1;
@@ -207,7 +228,7 @@ const ChatRoom = ({
               message={message}
               accentColor={accentColor}
               progress={isLast ? progress : null}
-              onRetry={isLast && canAsk && question ? () => submit(question.content) : undefined}
+              onRetry={isLast && canAsk && question ? () => retry(question) : undefined}
               onRate={handleRate}
             />
           );
@@ -229,8 +250,8 @@ const ChatRoom = ({
         )}
       />
       <View style={styles.flex}>{renderContent()}</View>
-      {announcement && (
-        <AskedAnnouncement
+      {announcement && !isExhausted && (
+        <AskedAnnouncementBar
           title={announcement.title}
           accentColor={accentColor}
           onRemove={() => setAnnouncement(null)}
@@ -242,10 +263,11 @@ const ChatRoom = ({
         onChangeDraft={setDraft}
         placeholder={announcement ? '이 공지에서 궁금한 걸 물어보세요' : '궁금한 걸 물어보세요'}
         disabledReason={disabledReason}
-        notice={`${typeof remaining === 'number' ? `오늘 ${remaining}번 남음 · ` : ''}중요한 내용은 공지 원문을 확인해 주세요`}
+        isExhausted={isExhausted}
+        notice={`${typeof remaining === 'number' && !isExhausted ? `오늘 ${remaining}번 남음 · ` : ''}중요한 내용은 공지 원문을 확인해 주세요`}
         isAnswering={isAnswering}
         canStop={canStop}
-        onSubmit={() => submit(draft, true)}
+        onSubmit={() => submit(draft, announcement, true)}
         onStop={handleStop}
       />
       {feedbackId !== null && (

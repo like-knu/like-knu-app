@@ -1,4 +1,3 @@
-import { useBookmarkAnnouncements } from '@/api/announcement';
 import { ChatSource } from '@/api/chat';
 import BentoEmoji from '@/assets/emojis/bento.svg';
 import CalendarEmoji from '@/assets/emojis/calendar.svg';
@@ -16,6 +15,7 @@ import { BusType } from '@/constants/bus';
 import { campusName } from '@/constants/campus';
 import colors from '@/constants/colors';
 import { showToast } from '@/utils/toast';
+import { useOpenAnnouncement } from '@/utils/useOpenAnnouncement';
 import { openWebPage } from '@/utils/webPage';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { useRouter } from 'expo-router';
@@ -41,7 +41,7 @@ const SourceList = ({ sources }: { sources: ChatSource[] }) => {
   const palette = colors[theme];
   const router = useRouter();
   const { campus } = useCampus();
-  const { data: bookmarks } = useBookmarkAnnouncements();
+  const openAnnouncement = useOpenAnnouncement();
   // 나중에 서버에 새로운 종류가 추가되어도 이 버전의 앱에서 오류가 나지 않게 한다.
   const known = sources.filter(({ type }) => type in ICONS);
   if (known.length === 0) return null;
@@ -84,17 +84,7 @@ const SourceList = ({ sources }: { sources: ChatSource[] }) => {
         router.push({ pathname: '/univ-club', params: { clubId: source.id ?? '' } });
         break;
       case 'ANNOUNCEMENT':
-        if (!source.url) return;
-        router.push({
-          pathname: '/announcement/details',
-          params: {
-            url: source.url,
-            id: source.id ?? '',
-            title: source.title,
-            isBookmark: String(bookmarks?.some(({ announcementId }) => announcementId === source.id) ?? false),
-            isAd: 'false'
-          }
-        });
+        openAnnouncement(source);
         break;
     }
   };
