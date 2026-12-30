@@ -2,7 +2,7 @@ import { Campuses, campusName } from '@/constants/campus';
 import http, { extractMessageFromResponse } from '@/utils/http';
 
 /** 서버의 DataReportTargetType과 맞춘다. */
-export type DataReportTargetType = 'CAMPUS_PLACE' | 'CAFETERIA' | 'CHAT_ANSWER';
+export type DataReportTargetType = 'CAMPUS_PLACE' | 'CAFETERIA' | 'DEPARTMENT' | 'CHAT_ANSWER';
 
 /** 서버의 DataReportReason과 맞춘다. */
 export type DataReportReason =
