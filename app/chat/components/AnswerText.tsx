@@ -44,15 +44,17 @@ const AnswerText = ({ content }: { content: string }) => (
 export default AnswerText;
 
 const styles = StyleSheet.create({
+  // 여러 줄인 항목도 다음 항목과 구분되게 줄 간격보다 넓게 띄운다.
   container: {
-    gap: 3
+    gap: 8
   },
   text: {
     fontSize: 15.5,
     lineHeight: 24
   },
+  // 위아래 간격이 더해져 문단 사이는 항목 사이의 두 배가 된다.
   blank: {
-    height: 6
+    height: 0
   },
   bulletRow: {
     flexDirection: 'row',
