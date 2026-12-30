@@ -5,6 +5,7 @@ import {
   ChatFeedback,
   ChatMessageItem,
   ChatRejectedError,
+  ChatSource,
   deleteChatConversation,
   getChatConversation,
   getChatStatus,
@@ -34,6 +35,17 @@ export interface ChatMessage extends Omit<ChatMessageItem, 'messageId'> {
   messageId?: number;
   errorMessage?: string;
 }
+
+/** 학생이 보면서 묻는 공지. 원문 주소를 모르면 url이 없다. */
+export interface AskedAnnouncement {
+  id: string;
+  title: string;
+  url?: string;
+}
+
+/** 질문할 때 보고 있던 공지. 공지 없이 물었으면 undefined다. */
+export const getAskedAnnouncement = (question: ChatMessage): ChatSource | undefined =>
+  question?.role === 'USER' ? question.sources.find(({ type }) => type === 'ANNOUNCEMENT') : undefined;
 
 /** 질문을 보낸 결과. 받지 않았으면 학생에게 보여줄 안내를 담는다. */
 export type AskResult = { accepted: true } | { accepted: false; message: string };
@@ -202,16 +214,24 @@ export const useChat = () => {
     }
   };
 
-  const ask = async (content: string, announcementId?: string): Promise<AskResult> => {
+  const ask = async (content: string, announcement?: AskedAnnouncement): Promise<AskResult> => {
     if (!deviceId || isAnsweringRef.current) return { accepted: false, message: '잠시 후 다시 질문해 주세요.' };
     const { signal } = sessionRef.current;
     const localKey = `local-${localKeyRef.current++}`;
     let conversationId: string | null | undefined = null;
     changeAnswering(true);
     if (!conversationIdRef.current) saveUnconfirmedAfter(latestAnswerIdRef.current);
+    const asked: ChatSource[] = announcement ? [{
+      type: 'ANNOUNCEMENT',
+      title: announcement.title,
+      campus: null,
+      id: announcement.id,
+      url: announcement.url ?? null,
+      date: null
+    }] : [];
     setMessages([
       ...messages,
-      { key: `${localKey}-question`, role: 'USER', status: 'COMPLETED', content, sources: [], feedback: null },
+      { key: `${localKey}-question`, role: 'USER', status: 'COMPLETED', content, sources: asked, feedback: null },
       { key: `${localKey}-answer`, role: 'ASSISTANT', status: 'IN_PROGRESS', content: '', sources: [], feedback: null }
     ]);
     // 그동안 이전 답변을 평가했을 수 있어 목록을 되돌리지 않고 이번에 넣은 것만 뺀다.
@@ -223,7 +243,7 @@ export const useChat = () => {
         deviceId,
         conversationId: conversationIdRef.current,
         content,
-        announcementId,
+        announcementId: announcement?.id,
         signal,
         onEvent: (event) => {
           if (signal.aborted) return;

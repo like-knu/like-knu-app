@@ -28,6 +28,7 @@ export interface ChatMessageItem {
   role: 'USER' | 'ASSISTANT';
   status: ChatMessageStatus;
   content: string;
+  /** 답변에 사용한 앱 화면. 질문이면 학생이 질문할 때 보고 있던 공지 */
   sources: ChatSource[];
   /** 평가하지 않았으면 null */
   feedback: ChatFeedback | null;

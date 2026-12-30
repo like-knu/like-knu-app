@@ -18,10 +18,11 @@ const ChatPage = () => {
   const { campus } = useCampus();
   const { top, left, right } = useSafeAreaInsets();
   /** 다른 화면에서 넘어온 검색어나 공지. at은 같은 내용으로 다시 들어온 것을 구분한다. */
-  const { question, announcementId, announcementTitle, at } = useLocalSearchParams<{
+  const { question, announcementId, announcementTitle, announcementUrl, at } = useLocalSearchParams<{
     question?: string;
     announcementId?: string;
     announcementTitle?: string;
+    announcementUrl?: string;
     at?: string;
   }>();
   // 저장된 값을 읽기 전에는 null
@@ -50,6 +51,7 @@ const ChatPage = () => {
             question={question}
             announcementId={announcementId}
             announcementTitle={announcementTitle}
+            announcementUrl={announcementUrl}
             entryKey={at}
           />
         ) : (
