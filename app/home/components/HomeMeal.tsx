@@ -1,4 +1,5 @@
 import { useHomeMeal } from '@/api/home';
+import HomeCardTitle from '@/app/home/components/HomeCardTitle';
 import HomeMealItem, { isMealClosed } from '@/app/home/components/HomeMealItem';
 import CardContainer from '@/common/components/CardContainer';
 import { useCampus } from '@/common/contexts/CampusContext';
@@ -53,6 +54,7 @@ const HomeMeal = () => {
   const isOutdated = data?.some((meal) => meal.menuDate !== undefined && meal.menuDate !== today) ?? false;
 
   const meals = useMemo(() => sortMeals(data ?? [], favoriteCafeteria), [data, favoriteCafeteria]);
+  const isAllClosed = meals.length > 0 && !isOutdated && meals.every(isMealClosed);
   const order = meals.map((meal) => meal.cafeteriaId).join();
 
   // 캠퍼스나 즐겨찾는 식당이 바뀌면 첫 식당부터 다시 보여준다.
@@ -66,7 +68,7 @@ const HomeMeal = () => {
     const index = Math.max(0, viewedIndex);
     scrollRef.current?.scrollTo({ x: index * pageWidth, animated: false });
     setActiveIndex(index);
-  }, [order, pageWidth, campus, favoriteCafeteria, isOutdated]);
+  }, [order, pageWidth, campus, favoriteCafeteria, isOutdated, isAllClosed]);
 
   const getPageIndex = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (pageWidth === 0) return 0;
@@ -78,6 +80,24 @@ const HomeMeal = () => {
     viewedCafeteriaRef.current = meals[getPageIndex(event)]?.cafeteriaId ?? null;
   };
 
+  // 모든 식당이 쉬면 같은 안내를 넘겨 보지 않도록 한 줄로 보여준다.
+  if (isAllClosed) {
+    return (
+      <Pressable accessibilityRole="button" onPress={() => router.navigate('/meal')}>
+        {({ pressed }) => (
+          <CardContainer
+            title={<HomeCardTitle title="식당메뉴" />}
+            style={{ minHeight: 0, backgroundColor: pressed ? palette.press : palette.container }}
+          >
+            <FontText style={{ fontSize: 14, color: palette.gray100 }}>
+              {`${meals[0].mealType}에 운영하는 식당이 없어요`}
+            </FontText>
+          </CardContainer>
+        )}
+      </Pressable>
+    );
+  }
+
   return (
     <CardContainer title={null} style={{ backgroundColor: isPressed ? palette.press : palette.container }}>
       {data === undefined || isOutdated ? (
@@ -85,7 +105,7 @@ const HomeMeal = () => {
       ) : meals.length === 0 ? (
         <FontText style={{ color: palette.gray100 }}>등록된 식당이 없어요</FontText>
       ) : (
-        <View onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}>
+        <View style={styles.pager} onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}>
           <ScrollView
             ref={scrollRef}
             horizontal
@@ -136,6 +156,10 @@ const HomeMeal = () => {
 export default HomeMeal;
 
 const styles = StyleSheet.create({
+  // 내용이 짧아도 점이 카드 아래쪽에 붙게 한다.
+  pager: {
+    flexGrow: 1
+  },
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
