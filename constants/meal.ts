@@ -19,3 +19,5 @@ export const OperatingStatus = {
   OPERATE: { value: 'operate', name: '운영중' },
   END: { value: 'end', name: '운영종료' }
 }
+
+export const RATING_STAR_COLOR = '#FAA131';

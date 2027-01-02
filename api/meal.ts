@@ -1,14 +1,13 @@
 import { useCampus } from '@/common/contexts/CampusContext';
 import { Campuses, campusName } from '@/constants/campus';
 import { CafeteriaProps, MealProps, MenuRatingProps } from '@/types/mealTypes';
+import { useDeviceId } from '@/utils/device';
 import http, { extractBodyFromResponse } from '@/utils/http';
-import useSWR, { SWRConfiguration } from 'swr';
+import useSWR, { KeyedMutator, SWRConfiguration } from 'swr';
+
+export type MutateMeals = KeyedMutator<MealProps[] | undefined>;
 
 interface UseMealsOptions extends SWRConfiguration {
-  enabled?: boolean;
-}
-
-interface UseMenuRatingOptions extends SWRConfiguration {
   enabled?: boolean;
 }
 
@@ -28,11 +27,14 @@ export const useCafeterias = () => {
 
 export const useMeals = (cafeteria: CafeteriaProps, options: UseMealsOptions = {}) => {
   const { campus } = useCampus();
-  const getMeals = async (uri: string, campus: Campuses | null, cafeteria: CafeteriaProps) => {
+  const { deviceId } = useDeviceId();
+  const getMeals = async (uri: string, campus: Campuses | null, cafeteria: CafeteriaProps, deviceId: string | null) => {
     if (campus && cafeteria) {
       const response = await http.getWithParams<MealProps[]>(uri, {
         campus: campusName[campus].value,
-        cafeteriaId: cafeteria.cafeteriaId
+        cafeteriaId: cafeteria.cafeteriaId,
+        // 보내면 메뉴마다 별점을 함께 받는다.
+        ...(deviceId && { deviceId })
       });
       return extractBodyFromResponse<MealProps[]>(response) ?? [];
     }
@@ -40,21 +42,21 @@ export const useMeals = (cafeteria: CafeteriaProps, options: UseMealsOptions = {
 
   const shouldFetch = options.enabled !== false;
 
-  return useSWR(shouldFetch ? ['/api/v2/menus', campus, cafeteria] : null, ([uri, campus, cafeteria]) => getMeals(uri, campus, cafeteria));
-};
-
-export const useMenuRating = (menuId: string | null, deviceId: string | null, options: UseMenuRatingOptions = {}) => {
-  const getRating = async (uri: string, deviceId: string) => {
-    const response = await http.getWithParams<MenuRatingProps>(uri, { deviceId });
-    return extractBodyFromResponse<MenuRatingProps>(response) ?? null;
-  };
-
-  const shouldFetch = options.enabled !== false && !!menuId && !!deviceId;
   return useSWR(
-    shouldFetch ? [`/api/v2/menus/${menuId}/rating`, deviceId] : null,
-    ([uri, deviceId]) => getRating(uri, deviceId!)
+    shouldFetch ? ['/api/v2/menus', campus, cafeteria, deviceId] as const : null,
+    ([uri, campus, cafeteria, deviceId]) => getMeals(uri, campus, cafeteria, deviceId)
   );
 };
+
+/** 저장한 별점을 받아 둔 식단에 반영한다. */
+export const applyMenuRating = (days: MealProps[] | undefined, menuId: string, rating: MenuRatingProps) =>
+  days?.map((day) => ({
+    ...day,
+    meals: day.meals.map((menu) => menu.menuId === menuId ? { ...menu, rating } : menu)
+  }));
+
+export const findMenuRating = (days: MealProps[] | undefined, menuId: string) =>
+  days?.flatMap(({ meals }) => meals).find((menu) => menu.menuId === menuId)?.rating;
 
 /** rating이 null이면 별점을 취소한다. */
 export const updateMenuRating = async (menuId: string, deviceId: string, rating: number | null) => {
