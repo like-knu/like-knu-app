@@ -101,7 +101,8 @@ const styles = StyleSheet.create({
   emptyMessage: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'center',
+    gap: 12
   },
   report: {
     alignSelf: 'center',
