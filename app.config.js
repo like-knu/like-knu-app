@@ -15,10 +15,6 @@ export default ({ config }) => {
       googleServicesFile: IS_BETA ? process.env.GOOGLE_SERVICE_INFO_PLIST_BETA
         : process.env.GOOGLE_SERVICE_INFO_PLIST,
       bundleIdentifier: IS_BETA ? 'com.woopaca.likeknu.beta' : 'com.woopaca.likeknu'
-    },
-    extra: {
-      ...config.extra,
-      apiUrl: process.env.SERVER_URL
     }
   };
 };
