@@ -5,7 +5,7 @@ import MealReportModal from '@/app/meal/components/MealReportModal';
 import MealView from '@/app/meal/components/MealView';
 import BellSlashIcon from '@/assets/icons/bell-slash.svg';
 import BellIcon from '@/assets/icons/bell.svg';
-import PinAngleIcon from '@/assets/icons/pin-angle.svg';
+import PushPinIcon from '@/assets/icons/push-pin.svg';
 import MealBannerAd from '@/common/ads/MealBannerAd';
 import AnimatedPressable from '@/common/components/AnimatedPressable';
 import PageLayout from '@/common/components/PageLayout';
@@ -14,9 +14,10 @@ import TabTitle from '@/common/components/TabTitle';
 import { useCampus } from '@/common/contexts/CampusContext';
 import { useFavoriteCafeteria } from '@/common/contexts/FavoriteContext';
 import { useTheme } from '@/common/contexts/ThemeContext';
-import colors from '@/constants/colors';
+import colors, { campusColors } from '@/constants/colors';
 import { CafeteriaProps } from '@/types/mealTypes';
 import { sortPinElementTop } from '@/utils/data';
+import { showToast } from '@/utils/toast';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -71,9 +72,16 @@ const Meal = () => {
     }
   }, [targetCafeteriaId, targetAt, cafeteriaList, carouselSize.height]);
 
+  const activeCafeteria = cafeteriaList[activeIndex];
+  const isPinned = activeCafeteria !== undefined && activeCafeteria.cafeteriaId === favoriteCafeteria;
+
+  const togglePin = () => {
+    changeFavoriteCafeteria(activeCafeteria.cafeteriaId);
+    showToast(isPinned ? '고정을 해제했어요.' : `${activeCafeteria.cafeteriaName} 메뉴를 맨 앞에 고정했어요.`, theme);
+  };
+
   const openAlarm = () => {
-    const cafeteria = cafeteriaList[activeIndex];
-    router.push({ pathname: '/meal-alarm', params: cafeteria && { cafeteriaId: cafeteria.cafeteriaId } });
+    router.push({ pathname: '/meal-alarm', params: activeCafeteria && { cafeteriaId: activeCafeteria.cafeteriaId } });
   };
 
   return (
@@ -94,17 +102,20 @@ const Meal = () => {
       </TabHeader>
       <MealBannerAd />
       <View style={styles.header}>
-        {cafeteriaList && cafeteriaList.length > 0 && cafeteriaList[activeIndex] &&
+        {activeCafeteria && campus &&
           <>
             <CafeteriasSelector
               cafeteriaList={cafeteriaList}
               activeIndex={activeIndex}
               handleOnPress={changeCafeteria}
             />
-            <AnimatedPressable style={{ padding: 4 }} animatedViewStyle={{ borderRadius: 8 }}
-                               onPress={() => changeFavoriteCafeteria(cafeteriaList[activeIndex].cafeteriaId)}>
-              <PinAngleIcon width={26} height={26}
-                            fill={favoriteCafeteria === cafeteriaList[activeIndex].cafeteriaId ? colors.light.red : colors[theme].gray200} />
+            <AnimatedPressable
+              style={{ padding: 6 }}
+              animatedViewStyle={{ borderRadius: 8, marginRight: -6 }}
+              onPress={togglePin}
+              accessibilityLabel={`${activeCafeteria.cafeteriaName} 맨 앞에 고정, ${isPinned ? '켜짐' : '꺼짐'}`}
+            >
+              <PushPinIcon width={24} height={24} fill={isPinned ? campusColors[campus] : colors[theme].gray200} />
             </AnimatedPressable>
           </>
         }
