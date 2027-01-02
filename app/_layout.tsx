@@ -10,6 +10,7 @@ import '@/utils/pushNotifications';
 import { refreshPushToken } from '@/utils/pushToken';
 import { checkServerStatusWithRetry } from '@/utils/serverStatus';
 import { showToast } from '@/utils/toast';
+import { useMealWidget } from '@/utils/useMealWidget';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAnalytics, logEvent, logScreenView, setAnalyticsCollectionEnabled } from '@react-native-firebase/analytics';
@@ -112,6 +113,7 @@ const Content = () => {
   const { isLoading: isInitializingDevice } = useInitializeDevice();
   const { deviceId } = useDeviceId();
   const hasRefreshedPushTokenRef = useRef(false);
+  useMealWidget();
 
   const isReady = (fontsLoaded || Boolean(fontError)) && isCampusLoaded;
   const hasCampus = Boolean(campus);

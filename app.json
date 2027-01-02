@@ -163,6 +163,30 @@
           }
         }
       ],
+      "expo-background-task",
+      "./plugins/withMealWidgetInfo",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "MealWidget",
+              "displayName": "오늘의 학식",
+              "description": "식당메뉴에서 핀을 누른 식당의 메뉴가 나와요. 핀을 누르지 않으면 메뉴가 있는 식당이 나와요.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "./widgets/MealWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/MealWidget.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
       "./plugins/withOptionalPortraitFeature"
     ],
     "scheme": "like-knu",
