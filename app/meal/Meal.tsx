@@ -3,6 +3,7 @@ import { useMealAlarm } from '@/api/mealAlarm';
 import CafeteriasSelector from '@/app/meal/components/CafeteriasSelector';
 import MealReportModal from '@/app/meal/components/MealReportModal';
 import MealView from '@/app/meal/components/MealView';
+import MealWidgetHint from '@/app/meal/components/MealWidgetHint';
 import BellSlashIcon from '@/assets/icons/bell-slash.svg';
 import BellIcon from '@/assets/icons/bell.svg';
 import PushPinIcon from '@/assets/icons/push-pin.svg';
@@ -17,6 +18,7 @@ import { useTheme } from '@/common/contexts/ThemeContext';
 import colors, { campusColors } from '@/constants/colors';
 import { CafeteriaProps } from '@/types/mealTypes';
 import { sortPinElementTop } from '@/utils/data';
+import { dismissMealWidgetHint } from '@/utils/mealWidgetHintStorage';
 import { showToast } from '@/utils/toast';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -37,7 +39,14 @@ const Meal = () => {
   const { data: mealAlarm } = useMealAlarm();
   const isAlarmOn = (mealAlarm?.mealTypes.length ?? 0) > 0;
   const AlarmIcon = isAlarmOn ? BellIcon : BellSlashIcon;
-  const { cafeteriaId: targetCafeteriaId, at: targetAt } = useLocalSearchParams<{ cafeteriaId?: string; at?: string }>();
+  const { cafeteriaId: targetCafeteriaId, at: targetAt, from } = useLocalSearchParams<{
+    cafeteriaId?: string;
+    at?: string;
+    from?: string;
+  }>();
+  // 다른 캠퍼스의 식당을 고정해 두었으면 위젯에는 쓰이지 않으므로 고정하지 않은 것으로 본다.
+  const needsWidgetHint = from === 'widget' && cafeteriaList.length > 0
+    && !cafeteriaList.some((cafeteria) => cafeteria.cafeteriaId === favoriteCafeteria);
   const handledTargetAtRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -76,6 +85,7 @@ const Meal = () => {
   const isPinned = activeCafeteria !== undefined && activeCafeteria.cafeteriaId === favoriteCafeteria;
 
   const togglePin = () => {
+    if (needsWidgetHint) dismissMealWidgetHint();
     changeFavoriteCafeteria(activeCafeteria.cafeteriaId);
     showToast(isPinned ? '고정을 해제했어요.' : `${activeCafeteria.cafeteriaName} 메뉴를 맨 앞에 고정했어요.`, theme);
   };
@@ -120,6 +130,7 @@ const Meal = () => {
           </>
         }
       </View>
+      {needsWidgetHint && <MealWidgetHint />}
       <View style={styles.carouselArea} onLayout={({ nativeEvent: { layout } }) => setCarouselSize({ width: layout.width, height: layout.height })}>
         {carouselSize.height > 0 &&
           <Carousel

@@ -10,6 +10,7 @@ import '@/utils/pushNotifications';
 import { refreshPushToken } from '@/utils/pushToken';
 import { checkServerStatusWithRetry } from '@/utils/serverStatus';
 import { showToast } from '@/utils/toast';
+import { useMealWidget } from '@/utils/useMealWidget';
 import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAnalytics, logEvent, logScreenView, setAnalyticsCollectionEnabled } from '@react-native-firebase/analytics';
@@ -112,6 +113,7 @@ const Content = () => {
   const { isLoading: isInitializingDevice } = useInitializeDevice();
   const { deviceId } = useDeviceId();
   const hasRefreshedPushTokenRef = useRef(false);
+  useMealWidget();
 
   const isReady = (fontsLoaded || Boolean(fontError)) && isCampusLoaded;
   const hasCampus = Boolean(campus);
@@ -319,6 +321,7 @@ const Content = () => {
           <Stack.Screen name="lounge/post" />
           <Stack.Screen name="lounge-blocks/index" />
           <Stack.Screen name="meal-alarm/index" />
+          <Stack.Screen name="meal-widget/index" />
           <Stack.Screen name="notification" />
           <Stack.Screen name="restaurant-map/index" options={{ presentation: 'containedModal', headerShown: false }} />
           <Stack.Screen name="schedule-alarm/index" />

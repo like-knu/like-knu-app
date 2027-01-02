@@ -1,9 +1,9 @@
 import { useChatStatus } from '@/api/chat';
+import BentoEmoji from '@/assets/emojis/bento.svg';
 import GameEmoji from '@/assets/emojis/game.svg';
 import GraduationCapEmoji from '@/assets/emojis/graduation-cap.svg';
 import SpeechEmoji from '@/assets/emojis/speech.svg';
 import ArrowRightIcon from '@/assets/icons/arrow-right.svg';
-import MapIcon from '@/assets/icons/blue-map.svg';
 import ChatbotIcon from '@/assets/icons/chatbot.svg';
 import BackHeader from '@/common/components/BackHeader';
 import PageLayout from '@/common/components/PageLayout';
@@ -28,6 +28,12 @@ interface NewFeature {
 /** 새 버전을 낼 때 그 버전의 기능으로 바꾼다. 한 화면에 들어오도록 4~5개까지만 둔다. */
 const NEW_FEATURES: NewFeature[] = [
   {
+    Icon: BentoEmoji,
+    title: '학식 위젯',
+    description: '휴대폰 홈 화면에서 오늘 메뉴를 바로 확인해요',
+    href: '/meal-widget'
+  },
+  {
     Icon: ChatbotIcon,
     title: '챗봇',
     description: '학식, 셔틀버스, 공지까지 바로 물어보세요',
@@ -50,12 +56,6 @@ const NEW_FEATURES: NewFeature[] = [
     title: '캠퍼스 라운지',
     description: '익명으로 편하게 이야기를 나눠요',
     href: '/lounge'
-  },
-  {
-    Icon: MapIcon,
-    title: '캠퍼스 맵',
-    description: '건물, 학과, 편의시설을 지도에서 찾아요',
-    href: '/campus-map'
   }
 ];
 

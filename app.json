@@ -2,7 +2,7 @@
   "expo": {
     "name": "공주대처럼",
     "slug": "like-knu",
-    "version": "7.3.1",
+    "version": "7.4.0",
     "platforms": [
       "ios",
       "android"
@@ -12,7 +12,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/icon-ios-v2.icon",
-      "buildNumber": "121",
+      "buildNumber": "122",
       "bundleIdentifier": "com.woopaca.likeknu",
       "infoPlist": {
         "NSAppTransportSecurity": {
@@ -28,7 +28,7 @@
       "appStoreUrl": "https://apps.apple.com/kr/app/%EA%B3%B5%EC%A3%BC%EB%8C%80%EC%B2%98%EB%9F%BC/id6499512208"
     },
     "android": {
-      "versionCode": 121,
+      "versionCode": 122,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-v2.png",
         "backgroundColor": "#FFFFFF"
@@ -161,6 +161,30 @@
               "backgroundColor": "#101012"
             }
           }
+        }
+      ],
+      "expo-background-task",
+      "./plugins/withMealWidgetInfo",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "MealWidget",
+              "displayName": "오늘의 학식",
+              "description": "식당메뉴에서 핀을 누른 식당의 메뉴가 나와요. 핀을 누르지 않으면 메뉴가 있는 식당이 나와요.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "./widgets/MealWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "initialLayout": "./widgets/MealWidget.android.tsx"
+              }
+            }
+          ]
         }
       ],
       "./plugins/withOptionalPortraitFeature"
