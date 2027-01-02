@@ -1,3 +1,4 @@
+import BannerAdSpace from '@/common/ads/BannerAdSpace';
 import React, { useRef } from 'react';
 import { Platform } from 'react-native';
 import { BannerAd, BannerAdSize, TestIds, useForeground } from 'react-native-google-mobile-ads';
@@ -12,7 +13,9 @@ const MealBannerAd = () => {
   });
 
   return (
-    <BannerAd ref={bannerRef} unitId={unitId} size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />
+    <BannerAdSpace>
+      <BannerAd ref={bannerRef} unitId={unitId} size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />
+    </BannerAdSpace>
   );
 };
 

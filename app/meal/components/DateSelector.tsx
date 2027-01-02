@@ -32,7 +32,7 @@ const DateSelector = ({ handleChangeDate, active }: DateSelectorProps) => {
 
   const DateButton = ({ index, date }: { index: number, date: Date }) => {
     const dayIndex = date.getDay();
-    const dayColor = getDayColor(dayIndex);
+    const dayColor = active === index ? 'white' : getDayColor(dayIndex);
 
     return (
       <Pressable
@@ -45,7 +45,7 @@ const DateSelector = ({ handleChangeDate, active }: DateSelectorProps) => {
         <View style={{
           alignItems: 'center',
           borderRadius: 100,
-          backgroundColor: active === index ? colors[theme].gray300 : 'none',
+          backgroundColor: active === index ? campusColors[campus!] : 'transparent',
           paddingVertical: 8,
           width: 38,
           borderWidth: index === 0 ? 1 : 0,
