@@ -24,7 +24,7 @@ const SettingRow = ({ icon: Icon, label, value, onPress }: SettingRowProps) => {
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors[theme].press }]}
     >
       <Icon width={20} height={20} fill={colors[theme].gray200} />
-      <FontText fontWeight="500" style={styles.label}>{label}</FontText>
+      <FontText fontWeight="500" style={styles.label} lineBreakStrategyIOS="hangul-word">{label}</FontText>
       <View style={styles.trailing}>
         {value && <FontText style={[styles.value, { color: colors[theme].gray100 }]}>{value}</FontText>}
         <ArrowRightIcon width={16} height={16} fill={colors[theme].gray200} />

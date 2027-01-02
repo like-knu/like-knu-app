@@ -47,12 +47,17 @@ const More = () => {
         <SettingSection title="내 캠퍼스">
           <CampusSetting />
         </SettingSection>
-        <SettingSection title="우리 학과">
+        <SettingSection title="공지사항">
           <SettingRow
             icon={DepartmentIcon}
-            label={myDepartment?.department?.name ?? '학과 공지'}
+            label={myDepartment?.department ? `${myDepartment.department.name} 공지` : '학과 공지'}
             value={departmentValue}
             onPress={() => router.push(myDepartment?.department === null ? '/department/select' : '/department')}
+          />
+          <SettingRow
+            icon={BookmarkIcon}
+            label="북마크한 공지사항"
+            onPress={() => router.push('/announcement/bookmark')}
           />
         </SettingSection>
         <SettingSection title="알림">
@@ -74,11 +79,6 @@ const More = () => {
             icon={StarIcon}
             label="새로운 기능"
             onPress={() => router.push('/whats-new')}
-          />
-          <SettingRow
-            icon={BookmarkIcon}
-            label="북마크한 공지사항"
-            onPress={() => router.push('/announcement/bookmark')}
           />
           <SettingRow
             icon={ChatIcon}
