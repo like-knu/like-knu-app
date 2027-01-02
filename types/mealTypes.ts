@@ -23,6 +23,8 @@ export interface MenuProps {
   mealType: MealType;
   operatingTime: string;
   menus: string | null;
+  /** 기기 ID를 보내지 않았거나 등록된 메뉴가 없으면 없다. */
+  rating?: MenuRatingProps;
 }
 
 export interface CafeteriaProps {

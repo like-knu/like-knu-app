@@ -71,7 +71,7 @@ const MealView = ({ cafeteria, width, isActive, onReport }: MealViewProps) => {
           contentContainerStyle={{ paddingBottom: tabBarInset }}
           data={meals}
           keyExtractor={({ mealType }) => mealType}
-          renderItem={({ item }) => <MealItem menu={item} isToday={dateIndex === 0} />}
+          renderItem={({ item }) => <MealItem menu={item} isToday={dateIndex === 0} mutateMeals={mutate} />}
           ListFooterComponent={reportButton}
           showsVerticalScrollIndicator={false}
           refreshControl={

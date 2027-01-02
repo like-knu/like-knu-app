@@ -1,3 +1,5 @@
+import { MutateMeals } from '@/api/meal';
+import AverageRating from '@/app/meal/components/AverageRating';
 import MealTypeItem from '@/app/meal/components/MealTypeItem';
 import MenuRating from '@/app/meal/components/MenuRating';
 import MenusItem from '@/app/meal/components/MenusItem';
@@ -15,9 +17,16 @@ import { Animated, LayoutChangeEvent, Platform, Pressable, StyleSheet, View } fr
 const hasRatableMenu = (menus: string | null) =>
   Boolean(menus?.trim()) && !isClosedNotice(menus);
 
-const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
+interface MealItemProps {
+  menu: MenuProps;
+  isToday: boolean;
+  mutateMeals: MutateMeals;
+}
+
+const MealItem = ({ menu, isToday, mutateMeals }: MealItemProps) => {
   const operatingStatus = isToday ? determineTimeStatus(menu.operatingTime) : OperatingStatus.PREPARE as OperatingType;
   const { theme } = useTheme();
+  const rating = hasRatableMenu(menu.menus) ? menu.rating : undefined;
   const [expanded, setExpanded] = useState<boolean>(operatingStatus !== OperatingStatus.END);
   const animatedHeight = useRef(new Animated.Value(operatingStatus !== OperatingStatus.END ? 1 : 0)).current;
   const [contentHeight, setContentHeight] = useState<number>(56);
@@ -67,6 +76,7 @@ const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
         <View style={styles.header}>
           <MealTypeItem mealType={menu.mealType} />
           <OperatingTimeItem operatingTime={menu.operatingTime} isToday={isToday} />
+          {rating && <AverageRating rating={rating} />}
         </View>
         <Animated.View style={{ transform: [{ rotate: arrowRotation }] }}>
           <ArrowDownIcon width={24} height={24} fill={colors[theme].gray200} />
@@ -74,7 +84,9 @@ const MealItem = ({ menu, isToday }: { menu: MenuProps, isToday: boolean }) => {
       </Pressable>
       <View onLayout={onContentLayout}>
         <MenusItem menus={menu.menus} />
-        {menu.menuId && hasRatableMenu(menu.menus) && <MenuRating key={menu.menuId} menuId={menu.menuId} />}
+        {menu.menuId && rating && (
+          <MenuRating key={menu.menuId} menuId={menu.menuId} saved={rating} mutateMeals={mutateMeals} />
+        )}
       </View>
     </Animated.View>
   );
